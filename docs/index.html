@@ -943,9 +943,9 @@ body.homev .lvl{flex-wrap:wrap}
 
 /* v93 stickers/badges page: 2 columns on laptops */
 @media (min-width:900px) and (orientation:landscape){
-  #v-stickers:not([hidden]){display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px;align-items:stretch}
+  #v-stickers:not([hidden]){display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:16px;align-items:stretch}
   #v-stickers>.panel{margin-top:10px!important}
-  #v-stickers .bgrid{grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:8px}
+  #v-stickers .bgrid{grid-template-columns:repeat(8,minmax(0,1fr))!important;gap:6px}
   #v-stickers .badge{padding:10px 6px 8px;gap:3px}
   #v-stickers .badge small{font-size:13px;line-height:1.3}
   #v-stickers .coach{display:none!important}
@@ -2004,7 +2004,7 @@ const BADGES = [
 ];
 let newBadges = [];
 /* ---------- Hero coin shop: buy locked badges and stickers ---------- */
-const BADGE_PRICE = { first: 15, s5: 30, comeback: 30, s10: 45, speed: 45, m10: 60, r10: 60, gamer: 60, perfect: 75, s25: 90, m50: 120, g500: 120, setdone: 150, m100: 240 };
+const BADGE_PRICE = { first: 15, s5: 30, comeback: 30, s10: 45, speed: 45, m10: 60, r10: 60, gamer: 60, perfect: 75, s25: 90, m50: 120, g500: 120, setdone: 150, m100: 240, s20: 150, d7: 160, p20: 180, m200: 200, r30: 200, gall: 220, lv10: 300, m300: 400 };
 const badgePrice = id => BADGE_PRICE[id] || 90;
 const STK_PRICE = [3, 4, 5, 6, 8, 10, 12, 14, 16, 18];          // SW1 .. SW10: harder levels cost more
 const stkPrice = lv => STK_PRICE[Math.max(0, RG_LV.indexOf(lv))] || 8;
@@ -2218,7 +2218,10 @@ const isM = p => !!p && (p.right || 0) >= STK_NEED;
 const masteredCount = () => S.set.words.filter(e => isM(S.words[e.w])).length;
 function checkMastery() {
   const all = Object.values(S.words).filter(isM).length;
-  if (all >= 5) award("m10"); if (all >= 20) award("m50"); if (all >= 50) award("m100");
+  if (all >= 5) award("m10"); if (all >= 20) award("m50"); if (all >= 50) award("m100"); if (all >= 100) award("m200"); if (all >= 300) award("m300");
+  if (S.rounds >= 30) award("r30");
+  if ((S.studyDays || []).length >= 7) award("d7");
+  if (levelOf(S.xp) >= 9) award("lv10");
   if (S.set.words.length && masteredCount() === S.set.words.length) award("setdone");
 }
 
@@ -2659,7 +2662,7 @@ function answer(btn) {
     coach("wave", `🎉 <span style="font-family:var(--f-fun)">${cheers[Math.floor(Math.random() * cheers.length)]}</span> ${comboB ? `<span class="combo">🔥 ${Q.combo} combo +${comboB}</span> ` : ""}${fast ? `<span class="combo">⚡ Fast +5</span>` : ""}`, "", "hop");
     if (Q.combo > 0 && Q.combo % 5 === 0) swoop();
     award("first");
-    if (S.streak >= 3) award("s5"); if (S.streak >= 5) award("s10"); if (S.streak >= 10) award("s25");
+    if (S.streak >= 3) award("s5"); if (S.streak >= 5) award("s10"); if (S.streak >= 10) award("s25"); if (S.streak >= 20) award("s20");
     if (secs < 3) award("speed");
     if (it.retry) award("comeback");
     maybeBooster();
@@ -2709,6 +2712,7 @@ function finish() {
   const acc = Q.right / Q.total;
   const stars = acc >= .9 ? 3 : acc >= .7 ? 2 : acc >= .4 ? 1 : 0;
   if (acc >= .9) award("perfect");
+  if (acc === 1 && Q.total >= 20) award("p20");
   if (acc === 1) { const pb = 20 * boostMul(); S.xp += pb; Q.pts += pb; }
   if (S.rounds >= 5) award("r10");
   checkMastery(); S.ts = Date.now();
@@ -3004,6 +3008,16 @@ const GAMES = [
   { id: "bridge", en: "A Bridge of Sentences", e: "🌉", t: "문장의 다리 만들기", d: "섞인 단어를 순서대로 눌러 다리를 놓으면 하루가 건너가요.", c: "var(--purple)" },
   { id: "balloon", en: "Popping Balloons", e: "🎈", t: "단어 풍선 터트리기", d: "단어를 듣고 그 단어가 적힌 풍선을 팡! 터뜨려요.", c: "var(--pink)" }
 ];
+BADGES.push(
+  { id: "s20", e: "🐉", t: "20연속 정답", d: "20문제를 연달아 맞혔어요", hard: 1 },
+  { id: "p20", e: "🎖️", t: "완벽한 20문제", d: "20문제 이상 라운드를 하나도 안 틀렸어요", hard: 1 },
+  { id: "m200", e: "💎", t: "스티커 100개", d: "단어 100개 마스터", hard: 1 },
+  { id: "m300", e: "🏅", t: "스티커 300개", d: "단어 300개 마스터", hard: 1 },
+  { id: "r30", e: "🗓️", t: "끈기왕", d: "라운드·게임 30번 완주", hard: 1 },
+  { id: "d7", e: "📅", t: "7일 출석", d: "서로 다른 7일 동안 공부했어요", hard: 1 },
+  { id: "gall", e: "👾", t: "게임 정복자", d: "5가지 게임 모두 100점 이상", hard: 1 },
+  { id: "lv10", e: "🏞️", t: "Lv.10 달성", d: "레벨 10 Forest & River까지 자랐어요", hard: 1 }
+);
 BADGES.push({ id: "gamer", e: "🎮", t: "게임 탐험가", d: "게임 3가지를 해 봤어요" }, { id: "g500", e: "🕹️", t: "게임 고수", d: "게임 한 판에 150점 이상" });
 let G = null;
 const gT = (fn, ms) => { const id = setTimeout(fn, ms); if (G) G.timers.push(id); return id; };
@@ -3072,7 +3086,7 @@ function gCredit(en, ok, el, base = 10) {
     G.score += pts; const before = levelOf(S.xp); S.xp += pts;
     if (el) floatPts(el, "+" + pts);
     sfx("ok", G.combo - 1); if (G.combo >= 3) gT(() => sfx("combo", G.combo), 240);
-    award("first"); if (S.streak >= 3) award("s5"); if (S.streak >= 5) award("s10"); if (S.streak >= 10) award("s25");
+    award("first"); if (S.streak >= 3) award("s5"); if (S.streak >= 5) award("s10"); if (S.streak >= 10) award("s25"); if (S.streak >= 20) award("s20");
     maybeBooster();
     if (p.right === STK_NEED) celebrate({ kind: "sticker", e: "⭐", tag: "NEW STICKER!", title: en.w, sub: "스티커북에 붙었어요!" });
     checkMastery();
@@ -3097,6 +3111,7 @@ function endGame(extra) {
   const isBest = g.score > r.best; r.plays++; r.best = Math.max(r.best, g.score);
   if (GAMES.filter(x => (S.games[x.id] || {}).plays).length >= 3) award("gamer");
   if (g.score >= 150) award("g500");
+  if (GAMES.every(x => ((S.games[x.id] || {}).best || 0) >= 100)) award("gall");
   if (S.rounds >= 5) award("r10");
   checkMastery(); S.ts = Date.now();
   { const today = stamp(new Date()).slice(0, 10); S.studyDays = S.studyDays || []; if (!S.studyDays.includes(today)) S.studyDays.push(today); }
@@ -3244,7 +3259,7 @@ function rescueFail() {
 function dictStart() {
   G.items = gPool().slice(0, 8); G.i = 0; G.lives = null;
   $("#gStage").innerHTML = `<div class="panel dict">
-    <div class="drun" id="dRunWrap" aria-hidden="true"><div class="dsky"></div><div class="dground"></div><div class="drunner" id="dRunner"><span class="dshout" id="dShout">📣</span><span class="dsign" id="dSign"></span><i class="ara-run" role="img" aria-label="아라" style="background-image:url(${ARA.run})"></i><i class="ddust"></i></div><span class="dflag">🏁</span><i class="dcheer" id="dCheer" style="background-image:url(${ARA_CHEER})"></i><span class="dclock" id="dClock"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.5" r="8.5" fill="#fff" stroke="#1f6fd6" stroke-width="2.2"/><rect x="10" y="1.8" width="4" height="2.6" rx="1" fill="#1f6fd6"/><path d="M18.3 5.6l1.6 1.6" stroke="#1f6fd6" stroke-width="2.2" stroke-linecap="round"/><path class="hand" d="M12 13.5V8.2" stroke="#e6398f" stroke-width="2.2" stroke-linecap="round"/></svg><b>30</b></span></div>
+    <div class="drun" id="dRunWrap" aria-hidden="true"><div class="dsky"></div><div class="dground"></div><div class="drunner" id="dRunner"><span class="dshout" id="dShout">📣</span><span class="dsign" id="dSign"></span><i class="ara-run" role="img" aria-label="아라" style="background-image:url(${ARA.run})"></i><i class="ddust"></i></div><span class="dflag">🏁</span><i class="dcheer" id="dCheer" style="background-image:url(${ARA_CHEER})"></i><span class="dclock" id="dClock"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.5" r="8.5" fill="#fff" stroke="#1f6fd6" stroke-width="2.2"/><rect x="10" y="1.8" width="4" height="2.6" rx="1" fill="#1f6fd6"/><path d="M18.3 5.6l1.6 1.6" stroke="#1f6fd6" stroke-width="2.2" stroke-linecap="round"/><path class="hand" d="M12 13.5V8.2" stroke="#e6398f" stroke-width="2.2" stroke-linecap="round"/></svg><b>60</b></span></div>
     <div class="dhead"><img src="${ARA.face}" alt="아라" class="avatar ara-face"><div class="bubble" id="dBubble">Listen and write the word!</div></div>
     <div class="dbtns"><span class="dlbl">🔊 듣기</span><button class="btn dchance" data-n="1">1</button><button class="btn dchance" data-n="2">2</button><button class="btn dchance" data-n="3">3</button><button class="btn dspare" id="dSlow">🐢 천천히</button><button class="btn dspare" id="dSent">📖 문장 듣기</button><button class="btn dspare dhintb" id="dHint">💡 단어 힌트</button></div>
     <div class="dslots" id="dSlots" aria-hidden="true"></div>
@@ -3271,8 +3286,8 @@ function dictRun(slow, hint) {
   const shout = () => { const sh = $("#dShout"); if (sh) { sh.classList.remove("on"); void sh.offsetWidth; sh.classList.add("on"); } slow ? speakSeq([w], { rate: .55 }) : speak(w); };
   gT(shout, 250); gT(shout, dur * .55);
 }
-/* 30-second stopwatch: starts when listen button 1 is pressed */
-const DICT_MS = 30000;
+/* 60-second stopwatch: starts when listen button 1 is pressed */
+const DICT_MS = 60000;
 function dictClock() {
   const c = G.cur, el = $("#dClock"); if (!c || c.clock || c.locked) return;
   const tok = { t0: Date.now() }; c.clock = tok; if (el) el.classList.add("on");
@@ -3314,7 +3329,7 @@ function dictNext() {
   $("#dIn").value = ""; $("#dIn").disabled = false; dictSlots();
   $("#dSentBox").innerHTML = blankHTML(en);
   $("#dBubble").innerHTML = `Tap <b>1</b> to listen! It starts with <b>${esc(en.w[0])}</b>.`;
-  { const e = $("#dClock"); if (e) { e.classList.remove("on", "hurry"); e.querySelector("b").textContent = 30; e.querySelector(".hand").style.transform = ""; } }
+  { const e = $("#dClock"); if (e) { e.classList.remove("on", "hurry"); e.querySelector("b").textContent = 60; e.querySelector(".hand").style.transform = ""; } }
   $$("#gStage .dbtns .btn").forEach(b => { b.disabled = false; b.classList.remove("used"); });
   try { $("#dIn").focus({ preventScroll: true }); } catch (e) {}
 }
