@@ -1069,6 +1069,35 @@ body.homev .lvl{flex-wrap:wrap}
 .eaglebtn:disabled{opacity:.4}
 .sky2 .eagle{position:absolute;z-index:8;top:30%;left:-80px;font-size:64px;transform:scaleX(-1);pointer-events:none;animation:eagleFly 1.8s ease-in-out forwards}
 @keyframes eagleFly{0%{left:-80px;top:15%}40%{top:45%}70%{top:30%}100%{left:calc(100% + 80px);top:10%}}
+
+/* v118 laptop: games fill the screen like the study page (wide 2-column layouts, shorter pages so the fit-zoom stays large) */
+@media (min-width:900px) and (orientation:landscape){
+  #v-play .gwrap{max-width:none}
+  #v-play .ghead{font-size:1.1em}
+  /* Rescue: tank left, letters right */
+  #gStage.g-rain{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);grid-template-rows:1fr auto auto 1fr;column-gap:28px;align-items:center}
+  #gStage.g-rain .tank{grid-column:1;grid-row:1/5;max-width:none;width:min(100%,600px);justify-self:end}
+  #gStage.g-rain .slots{grid-column:2;grid-row:2}
+  #gStage.g-rain .tiles{grid-column:2;grid-row:3}
+  #gStage.g-rain>.row{grid-column:2;grid-row:4;align-self:start;margin-top:14px}
+  #gStage.g-rain .tile{font-size:34px;min-width:60px;min-height:60px}
+  /* Bridge: photo left, river + words right */
+  #gStage.g-bridge .bridge{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);column-gap:28px;align-items:center}
+  #gStage.g-bridge .bridge>.gthumb{grid-column:1;grid-row:1/5;max-width:none;width:100%;aspect-ratio:16/10;margin:0}
+  #gStage.g-bridge .bridge>*:not(.gthumb){grid-column:2}
+  #gStage.g-bridge .river{height:190px}
+  #gStage.g-bridge .wchip{font-size:26px;padding:10px 18px}
+  #gStage.g-bridge .bsent{font-size:24px}
+  /* Running Word Guessing: wider strip, bigger text */
+  #gStage.g-dict .drun{height:150px}
+  #gStage.g-dict .dbtns .btn{font-size:20px}
+  #gStage.g-dict .dsent{font-size:30px}
+  /* Connecting Words: bigger cards */
+  #gStage.g-match .mcard.ms{font-size:20px}
+  #gStage.g-match .mcard.mw{font-size:30px}
+  /* Balloons: taller sky */
+  #gStage.g-balloon .sky2{height:400px;min-height:0}
+}
 </style>
 
 <canvas id="fx"></canvas>
