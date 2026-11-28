@@ -3612,7 +3612,7 @@ function bridgeTap(b) {
 const BCOL = ["#ff6b8b", "#4f8ff0", "#f6a623", "#2bb3a3", "#a276d9", "#ff8a3d"];
 function balloonStart() {
   G.items = gPool(); G.i = 0; G.max = Math.min(10, Math.max(G.items.length, 6));
-  $("#gStage").innerHTML = `<div class="sky2" id="bSky"><div class="bcl c1"></div><div class="bcl c2"></div></div><div class="row" style="justify-content:center;margin-top:10px"><button class="btn big" id="pPlay">🔊 다시 듣기</button><button class="btn big eaglebtn" id="pEagle">🦅 독수리 힌트</button></div>`;
+  $("#gStage").innerHTML = `<div class="sky2" id="bSky"><div class="bcl c1"></div><div class="bcl c2"></div></div><div class="row" style="justify-content:center;margin-top:10px"><button class="btn big" id="pPlay">🔊 다시 듣기</button><button class="btn big eaglebtn" id="pEagle">🦅 Eagle Hint</button></div>`;
   $("#pPlay").onclick = () => G.cur && balloonSay(G.cur.en);
   $("#pEagle").onclick = balloonEagle;
   $("#bSky").onclick = e => { const b = e.target.closest(".bal"); if (b && !b.classList.contains("pop")) balloonTap(b); };
