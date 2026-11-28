@@ -3420,6 +3420,7 @@ function matchTap(b) {
   if (b.classList.contains("done")) return;
   const side = b.classList.contains("ms") ? "s" : "w";
   if (side === "w") speak(b.dataset.w);
+  else { const e0 = S.set.words.find(e => e.w === b.dataset.w); if (e0 && e0.s) speak(e0.s); }
   if (!G.sel || G.sel.side === side) {
     $$("#gStage .mcard.sel").forEach(x => x.classList.remove("sel"));
     b.classList.add("sel"); G.sel = { b, side }; sfx("pop"); return;
