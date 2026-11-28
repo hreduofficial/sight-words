@@ -2004,8 +2004,8 @@ const BADGES = [
 ];
 let newBadges = [];
 /* ---------- Hero coin shop: buy locked badges and stickers ---------- */
-const BADGE_PRICE = { first: 5, s5: 10, comeback: 10, s10: 15, speed: 15, m10: 20, r10: 20, gamer: 20, perfect: 25, s25: 30, m50: 40, g500: 40, setdone: 50, m100: 80 };
-const badgePrice = id => BADGE_PRICE[id] || 30;
+const BADGE_PRICE = { first: 15, s5: 30, comeback: 30, s10: 45, speed: 45, m10: 60, r10: 60, gamer: 60, perfect: 75, s25: 90, m50: 120, g500: 120, setdone: 150, m100: 240 };
+const badgePrice = id => BADGE_PRICE[id] || 90;
 const STK_PRICE = [3, 4, 5, 6, 8, 10, 12, 14, 16, 18];          // SW1 .. SW10: harder levels cost more
 const stkPrice = lv => STK_PRICE[Math.max(0, RG_LV.indexOf(lv))] || 8;
 const COIN_SVG = `<svg class="coin-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#f5b400"/><circle cx="12" cy="12" r="8.2" fill="#ffd23f" stroke="#e09a00" stroke-width="1.4"/><path d="M12 7.2l1.4 2.9 3.2.4-2.3 2.2.6 3.1-2.9-1.5-2.9 1.5.6-3.1-2.3-2.2 3.2-.4z" fill="#e09a00"/></svg>`;
