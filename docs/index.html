@@ -3785,7 +3785,7 @@ function fitScreen() {
   let z = Math.min(1.25, innerHeight / natural); z = Math.max(.5, Math.floor(z * 100) / 100);
   if (Math.abs(z - FIT.z) >= .02) { FIT.z = z; el.style.zoom = z === 1 ? "" : String(z); }
   /* laptop: fill the window width too (layout width grows as zoom shrinks) */
-  el.style.maxWidth = Math.round(Math.min(1800, (innerWidth - 12) / FIT.z)) + "px";
+  el.style.maxWidth = Math.round(Math.min(2800, (innerWidth - 12) / FIT.z)) + "px";
   root.setProperty("--fitvh", Math.round(innerHeight / FIT.z) + "px");
 }
 const fitSoon = () => { clearTimeout(FIT.t); FIT.t = setTimeout(fitScreen, 60); };
