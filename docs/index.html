@@ -1035,6 +1035,23 @@ body.homev .lvl{flex-wrap:wrap}
 /* v104 21-level guide: two columns, scrolls if needed */
 .lvg-box{max-height:92vh;overflow:auto}
 @media (min-width:900px){.lvg-box{width:min(860px,94vw)!important;max-width:none!important}.lvg-list{display:grid!important;grid-template-columns:1fr 1fr 1fr;column-gap:10px}}
+
+/* v109 game tutorial popup */
+.tutov{position:fixed;inset:0;z-index:9000;background:rgba(10,30,60,.6);display:flex;align-items:center;justify-content:center;padding:16px}
+.tutbox{background:#fff;border-radius:24px;width:min(560px,100%);padding:18px;box-shadow:0 8px 0 rgba(0,0,0,.18);text-align:center;animation:bubbleIn .3s}
+.tuthead{font-family:var(--f-display);font-size:24px;color:#1f6fd6;margin-bottom:10px}.tuthead small{font-size:15px;color:#888}
+.tutscreen{position:relative;background:linear-gradient(#bfe6ff,#e9f7ff);border-radius:18px;height:250px;overflow:hidden}
+.tutscene{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}
+.tutscene.in .tutpic{animation:tutPop .6s cubic-bezier(.3,1.6,.5,1) both}.tutscene.in .tutcap{animation:tutUp .5s .15s both}
+.tutpic{font-size:74px;line-height:1}
+.tutcap{font-size:22px;font-weight:700;color:#234;background:#fff;border-radius:999px;padding:8px 18px}
+.tutcap b{display:inline-block;background:var(--pink);color:#fff;border-radius:50%;width:30px;height:30px;line-height:30px;margin-right:6px}
+.tutbar{position:absolute;left:0;right:0;bottom:0;height:7px;background:rgba(0,0,0,.12)}.tutbar i{display:block;height:100%;width:0;background:#e6398f}
+.tutdots{margin:12px 0;display:flex;gap:8px;justify-content:center}.tutdots i{width:11px;height:11px;border-radius:50%;background:#ddd}.tutdots i.on{background:#1f6fd6}
+.tutok{font-size:20px;padding:12px 28px}
+@keyframes tutPop{from{transform:scale(.3);opacity:0}to{transform:none;opacity:1}}
+@keyframes tutUp{from{transform:translateY(20px);opacity:0}to{transform:none;opacity:1}}
+@media (max-width:640px){.tutscreen{height:210px}.tutpic{font-size:58px}.tutcap{font-size:17px}}
 </style>
 
 <canvas id="fx"></canvas>
@@ -3047,7 +3064,41 @@ function renderGames() {
   $$("#gGrid .gcard").forEach(b => b.onclick = () => { sfx("start"); startGame(b.dataset.g); });
 }
 
+/* v109 tutorial "video" before each game: auto-plays scenes; closes at the end or on 확인 */
+const TUT = {
+  rain: [["🐠💧", "어항에 물이 차올라요!"], ["🔤 👆", "섞인 알파벳을 순서대로 눌러요"], ["🧩", "막히면 Scramble Hint를 눌러요"], ["🎉", "물이 다 차기 전에 단어를 완성!"]],
+  dict: [["🔊 1·2·3", "번호 버튼을 눌러 단어를 들어요"], ["⏱️ 60", "1번을 누르면 60초 시계가 돌아요"], ["⌨️", "들은 단어의 철자를 써요"], ["🏁🙌", "맞히면 아라가 만세 점프!"]],
+  match: [["🧨 30", "30초 안에 짝을 지어요"], ["🖼️ ↔ 🔤", "문장 카드와 단어 카드를 차례로 눌러요"], ["🔊", "카드를 누르면 읽어줘요"], ["💥", "시간이 다 되면 펑! 하트 하나"]],
+  bridge: [["🌉", "단어를 문장 순서대로 눌러요"], ["🐹➡️", "다리가 생기면 하루가 점프!"], ["🌊 15", "15초마다 쓰나미가 와요"], ["❤️❤️❤️", "하트 3개를 지켜요"]],
+  balloon: [["🔊", "단어를 잘 들어요"], ["🎈🎈🎈", "그 단어가 적힌 풍선을 찾아요"], ["💥👆", "풍선을 눌러 팡! 터뜨려요"], ["🪙", "맞힐 때마다 히어로 코인 +1"]]
+};
+const TUT_MS = 3200;
 function startGame(id) {
+  const meta = GAMES.find(x => x.id === id), sc = TUT[id];
+  if (!sc) return startGameNow(id);
+  const ov = document.createElement("div"); ov.className = "tutov";
+  ov.innerHTML = `<div class="tutbox"><div class="tuthead">${meta.e} ${esc(meta.en)} <small>튜토리얼</small></div>
+    <div class="tutscreen"><div class="tutscene" id="tutScene"></div><div class="tutbar"><i id="tutBar"></i></div></div>
+    <div class="tutdots">${sc.map(() => "<i></i>").join("")}</div>
+    <button class="btn tutok" id="tutOk">확인 ▶ 게임 시작</button></div>`;
+  document.body.appendChild(ov);
+  let k = -1, done = false, t;
+  const close = () => { if (done) return; done = true; clearTimeout(t); ov.remove(); startGameNow(id); };
+  const next = () => {
+    if (done) return;
+    if (++k >= sc.length) return close();
+    const s = $("#tutScene");
+    s.innerHTML = `<div class="tutpic">${sc[k][0]}</div><div class="tutcap"><b>${k + 1}</b> ${esc(sc[k][1])}</div>`;
+    s.classList.remove("in"); void s.offsetWidth; s.classList.add("in"); sfx("pop");
+    $$(".tutdots i", ov).forEach((d, i) => d.classList.toggle("on", i <= k));
+    const b = $("#tutBar"); b.style.transition = "none"; b.style.width = (k / sc.length * 100) + "%"; void b.offsetWidth;
+    b.style.transition = `width ${TUT_MS}ms linear`; b.style.width = ((k + 1) / sc.length * 100) + "%";
+    t = setTimeout(next, TUT_MS);
+  };
+  $("#tutOk").onclick = close;
+  next();
+}
+function startGameNow(id) {
   gStop();
   const meta = GAMES.find(g => g.id === id);
   G = { id, meta, score: 0, lives: 3, right: 0, total: 0, wrongs: [], combo: 0, bestCombo: 0, t0: Date.now(), timers: [], xp0: S.xp };
