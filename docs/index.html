@@ -3338,8 +3338,8 @@ function dictStart() {
     <form id="dForm" class="dform" autocomplete="off"><input id="dIn" class="field" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="들은 단어 쓰기" placeholder="여기에 써요"><button class="btn primary" type="submit">확인</button></form>
     <div class="dsent" id="dSentBox"></div>
   </div>`;
-  const use = (b, fn) => b.onclick = () => { if (b.disabled || !G || !G.cur) return; b.disabled = true; b.classList.add("used"); fn(); };
-  $$("#gStage .dchance").forEach(b => use(b, () => { if (b.dataset.n === "1") dictClock(); dictRun(false); }));
+  const use = (b, fn) => b.onclick = () => { if (b.disabled || !G || !G.cur) return; b.disabled = true; b.classList.add("used"); dictClock(); fn(); };
+  $$("#gStage .dchance").forEach(b => use(b, () => { dictRun(false); }));
   use($("#dSlow"), () => dictRun(true));
   use($("#dSent"), () => speak(G.cur.en.s));
   use($("#dHint"), () => dictRun(false, true));
@@ -3400,7 +3400,7 @@ function dictNext() {
   gHud(`${G.i}/${G.items.length}`);
   $("#dIn").value = ""; $("#dIn").disabled = false; dictSlots();
   $("#dSentBox").innerHTML = blankHTML(en);
-  $("#dBubble").innerHTML = `Tap <b>1</b> to listen! It starts with <b>${esc(en.w[0])}</b>.`;
+  $("#dBubble").innerHTML = `Tap a button to listen! It starts with <b>${esc(en.w[0])}</b>.`;
   { const e = $("#dClock"); if (e) { e.classList.remove("on", "hurry"); e.querySelector("b").textContent = 60; e.querySelector(".hand").style.transform = ""; } }
   $$("#gStage .dbtns .btn").forEach(b => { b.disabled = false; b.classList.remove("used"); });
   try { $("#dIn").focus({ preventScroll: true }); } catch (e) {}
