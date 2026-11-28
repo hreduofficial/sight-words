@@ -3625,7 +3625,7 @@ function balloonNext() {
   G.cur = { en, done: false };
   gHud(`${G.i}/${G.max}`);
   const sky = $("#bSky"); $$(".bal", sky).forEach(x => x.remove());
-  const words = gChoices(en.w, 4), cols = shuffle(BCOL); let dur = Math.max(6.5, 9.5 - G.i * .25);
+  const words = gChoices(en.w, 4), cols = shuffle(BCOL); let dur = Math.max(8.5, 12.5 - G.i * .25);
   const lanes = shuffle([0, 1, 2, 3]);
   words.forEach((w, i) => {
     const b = document.createElement("button");
