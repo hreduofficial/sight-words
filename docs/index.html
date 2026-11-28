@@ -1063,6 +1063,12 @@ body.homev .lvl{flex-wrap:wrap}
 .river .tsunami i{inset:0;border-radius:0;box-shadow:none;background-color:transparent;background-repeat:no-repeat;background-size:3000% 100%;animation:waveFr 3s steps(30) infinite;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 22%,#000 82%,transparent),linear-gradient(180deg,transparent 0,#000 30%);mask-image:linear-gradient(90deg,transparent 0,#000 22%,#000 82%,transparent),linear-gradient(180deg,transparent 0,#000 30%);-webkit-mask-composite:source-in;mask-composite:intersect}
 .river .tsunami i::before{content:none}
 @keyframes waveFr{to{background-position:103.448% 0}}
+
+/* v115 balloon eagle hint */
+.eaglebtn{background:#8a5a2b;color:#fff;margin-left:10px}
+.eaglebtn:disabled{opacity:.4}
+.sky2 .eagle{position:absolute;z-index:8;top:30%;left:-80px;font-size:64px;transform:scaleX(-1);pointer-events:none;animation:eagleFly 1.8s ease-in-out forwards}
+@keyframes eagleFly{0%{left:-80px;top:15%}40%{top:45%}70%{top:30%}100%{left:calc(100% + 80px);top:10%}}
 </style>
 
 <canvas id="fx"></canvas>
@@ -3606,8 +3612,9 @@ function bridgeTap(b) {
 const BCOL = ["#ff6b8b", "#4f8ff0", "#f6a623", "#2bb3a3", "#a276d9", "#ff8a3d"];
 function balloonStart() {
   G.items = gPool(); G.i = 0; G.max = Math.min(10, Math.max(G.items.length, 6));
-  $("#gStage").innerHTML = `<div class="sky2" id="bSky"><div class="bcl c1"></div><div class="bcl c2"></div></div><div class="row" style="justify-content:center;margin-top:10px"><button class="btn big" id="pPlay">🔊 다시 듣기</button></div>`;
-  $("#pPlay").onclick = () => G.cur && speak(G.cur.en.w);
+  $("#gStage").innerHTML = `<div class="sky2" id="bSky"><div class="bcl c1"></div><div class="bcl c2"></div></div><div class="row" style="justify-content:center;margin-top:10px"><button class="btn big" id="pPlay">🔊 다시 듣기</button><button class="btn big eaglebtn" id="pEagle">🦅 독수리 힌트</button></div>`;
+  $("#pPlay").onclick = () => G.cur && balloonSay(G.cur.en);
+  $("#pEagle").onclick = balloonEagle;
   $("#bSky").onclick = e => { const b = e.target.closest(".bal"); if (b && !b.classList.contains("pop")) balloonTap(b); };
   balloonNext();
 }
@@ -3618,7 +3625,7 @@ function balloonNext() {
   G.cur = { en, done: false };
   gHud(`${G.i}/${G.max}`);
   const sky = $("#bSky"); $$(".bal", sky).forEach(x => x.remove());
-  const words = gChoices(en.w, 4), cols = shuffle(BCOL), dur = Math.max(6.5, 9.5 - G.i * .25);
+  const words = gChoices(en.w, 4), cols = shuffle(BCOL); let dur = Math.max(6.5, 9.5 - G.i * .25);
   const lanes = shuffle([0, 1, 2, 3]);
   words.forEach((w, i) => {
     const b = document.createElement("button");
@@ -3627,8 +3634,27 @@ function balloonNext() {
     b.innerHTML = `<span>${esc(w)}</span>`;
     sky.appendChild(b);
   });
-  gT(() => speak(en.w), 300);
+  gT(() => balloonSay(en), 300);
+  { const eb = $("#pEagle"); if (eb) eb.disabled = false; }
+  dur += balloonSayMs(en) / 1000;
   G.cur.miss = gT(() => { const c = G && G.cur; if (!c || c.done || c.en !== en) return; c.done = true; toast(`🎈 날아갔어! 정답은 "${en.w}"`); balloonShow(); gCredit(en, false); loseLife(); gT(balloonNext, 2000); }, (dur + 1.6) * 1000);
+}
+/* read the full sentence first, then the word alone */
+function balloonSayMs(en) { return en.s ? 900 + en.s.split(/\s+/).length * 420 : 0; }
+function balloonSay(en) {
+  const c = G.cur; if (!en.s) return speak(en.w);
+  speak(en.s);
+  gT(() => { if (G && G.cur === c && !c.done) speak(en.w); }, balloonSayMs(en));
+}
+/* eagle hint: swoops across the sky and pops 2 wrong balloons (once per word) */
+function balloonEagle() {
+  const c = G && G.cur, eb = $("#pEagle"); if (!c || c.done || c.eagle) return;
+  c.eagle = true; if (eb) eb.disabled = true;
+  const wrong = shuffle($$("#bSky .bal").filter(b => b.dataset.w !== c.en.w && !b.classList.contains("pop"))).slice(0, 2);
+  const sky = $("#bSky"), e = document.createElement("div"); e.className = "eagle"; e.textContent = "🦅"; sky.appendChild(e);
+  sfx("whoosh");
+  wrong.forEach((b, i) => gT(() => { if (G.cur !== c) return; b.classList.add("pop", "eaglepop"); sfx("pop"); }, 550 + i * 450));
+  gT(() => e.parentNode && e.parentNode.removeChild(e), 1900);
 }
 function balloonShow() { $$("#bSky .bal").forEach(b => { if (b.dataset.w === G.cur.en.w) b.classList.add("ans-ok"); else b.classList.add("fade"); }); }
 function balloonTap(b) {
