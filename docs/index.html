@@ -1136,6 +1136,14 @@ body.homev .lvl{flex-wrap:wrap}
 
 /* v121 tutorial: wider box, 2-line captions */
 .tutbox{width:min(700px,100%)}.tutcap{border-radius:18px;max-width:92%;line-height:1.35;font-size:21px}
+
+/* v123 level bar idle shine: a light sweep runs across the filled part */
+#lvBar{position:relative;overflow:hidden}
+#lvBar::after{content:"";position:absolute;top:0;bottom:0;left:0;width:45%;min-width:30px;background:linear-gradient(100deg,transparent 0,rgba(255,255,255,.15) 30%,rgba(255,255,255,.85) 50%,rgba(255,255,255,.15) 70%,transparent 100%);transform:translateX(-120%);animation:lvShine 2.6s ease-in-out infinite;pointer-events:none}
+#lvBar::before{content:"";position:absolute;inset:0;border-radius:inherit;animation:lvGlow 2.6s ease-in-out infinite;pointer-events:none}
+@keyframes lvShine{0%{transform:translateX(-120%)}55%,100%{transform:translateX(260%)}}
+@keyframes lvGlow{0%,100%{box-shadow:0 0 0 rgba(232,51,139,0)}50%{box-shadow:0 0 10px rgba(232,51,139,.55)}}
+@media (prefers-reduced-motion:reduce){#lvBar::after,#lvBar::before{animation:none}}
 </style>
 
 <canvas id="fx"></canvas>
