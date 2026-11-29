@@ -1144,6 +1144,14 @@ body.homev .lvl{flex-wrap:wrap}
 @keyframes lvShine{0%{transform:translateX(-120%)}55%,100%{transform:translateX(260%)}}
 @keyframes lvGlow{0%,100%{box-shadow:0 0 0 rgba(232,51,139,0)}50%{box-shadow:0 0 10px rgba(232,51,139,.55)}}
 @media (prefers-reduced-motion:reduce){#lvBar::after,#lvBar::before{animation:none}}
+
+/* v124 tsunami: push back / knock down */
+.bharu.pushed{animation:bPush .7s ease-out}
+@keyframes bPush{0%{translate:40px 0;rotate:-14deg}60%{translate:-6px 0;rotate:6deg}100%{translate:0 0;rotate:0deg}}
+.bharu.knock{animation:bKnock 1.3s ease-in-out}
+@keyframes bKnock{0%{rotate:0deg}20%,55%{rotate:-85deg;translate:-14px 18px}80%{rotate:8deg;translate:0 -10px}100%{rotate:0deg;translate:0 0}}
+#bPlanks i.washed{animation:plankGo .7s ease-in}
+@keyframes plankGo{0%{transform:none;opacity:1}100%{transform:translate(-30px,30px) rotate(-25deg);opacity:0}}
 </style>
 
 <canvas id="fx"></canvas>
@@ -3165,7 +3173,7 @@ const TUT = {
   rain: [["🐠💧", "어항에 물이 차올라요! 하루를 구해요"], ["🔤 👆", "섞인 알파벳을 순서대로 눌러 단어를 완성해요"], ["🧩", "막히면 Scramble Hint! 정답에 가깝게 섞어줘요"], ["❤️❤️❤️", "물이 그림을 다 덮으면 하트 하나를 잃어요"]],
   dict: [["🔊 1·2·3 🐢 📖", "듣기 버튼은 하나씩 한 번만 쓸 수 있어요"], ["⏱️ 60", "아무 버튼이나 누르면 60초 시계가 돌아요"], ["💡🏃‍♀️", "단어 힌트: 아라가 단어 팻말을 들고 달려요 (점수 절반)"], ["⌨️ 🏁🙌", "철자를 쓰고 맞히면 아라가 만세 점프!"]],
   match: [["🧨 60", "60초 안에 문장과 단어를 모두 짝지어요"], ["🖼️ ↔ 🔤", "문장 카드와 단어 카드를 차례로 눌러요"], ["🔊", "문장 카드는 문장을, 단어 카드는 단어를 읽어줘요"], ["💥", "시간이 다 되면 펑! 하트 하나를 잃어요"]],
-  bridge: [["🌉", "섞인 단어를 문장 순서대로 눌러요"], ["🐹➡️", "다리가 하나씩 생기면 하루가 점프!"], ["🌊 15", "15초가 지나면 쓰나미가 와서 하트 하나!"], ["💡 ❤️❤️❤️", "막히면 다음 단어 힌트, 하트 3개를 지켜요"]],
+  bridge: [["🌉", "섞인 단어를 문장 순서대로 눌러요"], ["🐹➡️", "다리가 하나씩 생기면 하루가 점프!"], ["🌊 15", "15초마다 쓰나미! 다리가 한 칸씩 떠내려가요"], ["💡 ❤️❤️❤️", "다리가 없을 때 쓰나미가 오면 하트 하나!"]],
   balloon: [["🔊", "문장을 먼저 듣고, 단어를 한 번 더 들어요"], ["🎈🎈🎈🎈", "그 단어가 적힌 풍선을 찾아 팡! 터뜨려요"], ["🦅", "Eagle Hint: 독수리가 오답 풍선 2개를 터트려요"], ["🪙", "맞힐 때마다 히어로 코인 +1"]]
 };
 const TUT_MS = 4000;
@@ -3636,14 +3644,24 @@ function bridgeTsunami() {
   $$("#bChips .wchip").forEach(x => x.style.pointerEvents = "none");
   gT(() => {
     if (riv) { riv.classList.remove("quake"); void riv.offsetWidth; riv.classList.add("quake"); }
-    const dead = loseLife();
-    if (dead) {
-      h.classList.remove("jump", "wobble"); void h.offsetWidth; h.classList.add("fall");
-      toast("🌊 쓰나미 3번! 하루가 다리에서 떨어졌어요");
-      return gT(endGame, 1500);
+    if (c.k > 0) {
+      /* bridge built: the wave washes the last plank (and its word) away and pushes Haru back one step */
+      c.k--;
+      const pl = $$("#bPlanks i")[c.k], sl = $$("#bSent .slot")[c.k];
+      if (pl) { pl.classList.remove("on"); pl.classList.add("washed"); gT(() => pl.classList.remove("washed"), 700); }
+      if (sl) { sl.textContent = ""; sl.classList.remove("on"); }
+      const back = $$("#bChips .wchip.used").filter(x => c.words[+x.dataset.i] === c.words[c.k]).pop();
+      if (back) { back.disabled = false; back.classList.remove("used"); }
+      bridgeHaru();
+      h.classList.remove("jump", "wobble", "pushed"); void h.offsetWidth; h.classList.add("pushed");
+      toast("🌊 쓰나미! 다리 한 칸이 떠내려갔어요");
+    } else {
+      /* nothing built yet: Haru is knocked down, gets back up, and loses a heart */
+      const dead = loseLife();
+      h.classList.remove("jump", "wobble", "knock"); void h.offsetWidth; h.classList.add(dead ? "fall" : "knock");
+      if (dead) { toast("🌊 하트가 모두 없어졌어요! 하루가 쓰러졌어요"); return gT(endGame, 1500); }
+      toast(`🌊 쓰나미! 하루가 쓰러졌다 일어났어요 (남은 하트 ${G.lives})`);
     }
-    h.classList.remove("jump", "wobble"); void h.offsetWidth; h.classList.add("wobble");
-    toast(`🌊 쓰나미! 하루가 겨우 버텼어요 (남은 하트 ${G.lives})`);
     gT(() => { $$("#bChips .wchip").forEach(x => x.style.pointerEvents = ""); if (G && G.cur === c) bridgeClock(); }, 1200);
   }, 700);
 }
