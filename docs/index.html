@@ -2085,20 +2085,28 @@ const LEVELS = [
   { e: "☁️", en: "Cloud", ko: "구름", xp: 61000 },
   { e: "🌤️", en: "Sky", ko: "하늘", xp: 72000 },
   { e: "🚀", en: "Space", ko: "우주", xp: 84000 },
-  { e: "🌍", en: "Earth", ko: "지구", xp: 97000 },
-  { e: "🪐", en: "Solar System", ko: "태양계", xp: 111000 },
-  { e: "🌌", en: "Galaxy", ko: "은하", xp: 126000 }
+  { e: "🌙", en: "Moon", ko: "달", xp: 97000 },
+  { e: "🌍", en: "Earth", ko: "지구", xp: 111000 },
+  { e: "🔴", en: "Mars", ko: "화성", xp: 126000 },
+  { e: "🟠", en: "Jupiter", ko: "목성", xp: 142000 },
+  { e: "🪐", en: "Saturn", ko: "토성", xp: 159000 },
+  { e: "🧊", en: "Uranus", ko: "천왕성", xp: 177000 },
+  { e: "🔵", en: "Neptune", ko: "해왕성", xp: 196000 },
+  { e: "☀️", en: "Sun", ko: "태양", xp: 216000 }
 ];
+/* Lv.21 and above unlock only after every badge is collected */
+const LV_GATE = 20;
+const allBadges = () => typeof BADGES !== "undefined" && BADGES.every(b => (S.badges || []).includes(b.id));
 const LV_MAX = LEVELS.length - 1;
 const need = n => LEVELS[Math.min(n, LV_MAX)].xp; // XP needed to reach level index n
-function levelOf(xp) { let n = 0; while (n < LV_MAX && xp >= LEVELS[n + 1].xp) n++; return n; }
+function levelOf(xp) { let n = 0; while (n < LV_MAX && xp >= LEVELS[n + 1].xp) n++; if (n >= LV_GATE && !allBadges()) n = LV_GATE - 1; return n; }
 function levelName(n) { const L = LEVELS[Math.min(n, LV_MAX)]; return `Lv.${Math.min(n, LV_MAX) + 1} ${L.e} ${L.en}`; }
 function showLevelGuide() {
   const cur = levelOf(S.xp);
   const ov = document.createElement("div"); ov.className = "lvguide"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-label", "레벨 안내");
-  ov.innerHTML = `<div class="lvg-box"><div class="lvg-head"><b>🌰 레벨 ${LEVELS.length}단계 🌌</b><button class="bv-x" type="button" aria-label="닫기">✕</button></div>
-    <p class="lvg-tip">문제를 맞히고 게임을 하면 점수가 쌓여요. 점수가 모이면 씨앗이 자라서 숲과 강, 바다와 하늘을 지나 은하까지 가요!</p>
-    <ol class="lvg-list">${LEVELS.map((L, i) => `<li class="${i < cur ? "done" : i === cur ? "now" : ""}"><span class="lvg-e">${L.e}</span><span class="lvg-n"><b>Lv.${i + 1} ${L.en}</b><small>${L.ko}</small></span><span class="lvg-x">${i ? L.xp.toLocaleString() + "점" : "시작"}</span>${i === cur ? '<em>지금 여기!</em>' : ""}</li>`).join("")}</ol></div>`;
+  ov.innerHTML = `<div class="lvg-box"><div class="lvg-head"><b>🌰 레벨 ${LEVELS.length}단계 ☀️</b><button class="bv-x" type="button" aria-label="닫기">✕</button></div>
+    <p class="lvg-tip">문제를 맞히고 게임을 하면 점수가 쌓여요. 점수가 모이면 씨앗이 자라서 숲과 강, 바다와 하늘을 지나 우주의 태양까지 가요! <b>🔒 Lv.21 Mars부터는 뱃지를 모두 모아야 올라갈 수 있어요.</b></p>
+    <ol class="lvg-list">${LEVELS.map((L, i) => `<li class="${i < cur ? "done" : i === cur ? "now" : ""}"><span class="lvg-e">${L.e}</span><span class="lvg-n"><b>Lv.${i + 1} ${L.en}</b><small>${L.ko}</small></span><span class="lvg-x">${i ? (i >= LV_GATE ? "🔒 " : "") + L.xp.toLocaleString() + "점" : "시작"}</span>${i === cur ? '<em>지금 여기!</em>' : ""}</li>`).join("")}</ol></div>`;
   const close = () => ov.remove();
   ov.onclick = e => { if (e.target === ov || e.target.closest(".bv-x")) close(); };
   document.body.appendChild(ov);
@@ -2478,7 +2486,9 @@ function renderTop() {
   const n = levelOf(S.xp), lo = need(n), top = n >= LV_MAX, hi = top ? lo : need(n + 1);
   $("#lvName").textContent = levelName(n); $("#lvName").title = `${LEVELS[n].ko} · 눌러서 레벨 ${LEVELS.length}단계 보기`;
   $("#lvBar").style.width = top ? "100%" : Math.min(100, (S.xp - lo) / (hi - lo) * 100) + "%";
-  $("#lvNext").textContent = top ? "🏞️ 최고 레벨 달성!" : `다음 ${LEVELS[n + 1].e} ${LEVELS[n + 1].ko}까지 ${(hi - S.xp).toLocaleString()}점`;
+  const gated = n === LV_GATE - 1 && !allBadges();
+  if (gated) $("#lvBar").style.width = Math.min(100, (S.xp - lo) / (hi - lo) * 100) + "%";
+  $("#lvNext").textContent = gated ? `🔒 뱃지 ${BADGES.length}개를 모두 모아야 Lv.${LV_GATE + 1} ${LEVELS[LV_GATE].en}! (${S.badges.filter(id => BADGES.some(b => b.id === id)).length}/${BADGES.length})` : top ? "☀️ 최고 레벨 달성!" : `다음 ${LEVELS[n + 1].e} ${LEVELS[n + 1].ko}까지 ${(hi - S.xp).toLocaleString()}점`;
   $("#who").textContent = ACAD.user ? `${ACAD.user.cls ? ACAD.user.cls + " · " : ""}${ACAD.user.name}의 단어 모험` : S.name ? `${S.name}의 단어 모험` : "빈칸에 들어갈 단어를 골라요";
   $("#switchBtn").hidden = !ACAD.user; $("#homeTopBtn").hidden = !ACAD.user;
 }
