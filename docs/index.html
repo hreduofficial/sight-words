@@ -1157,6 +1157,42 @@ body.homev .lvl{flex-wrap:wrap}
 .gateov .gatepic{font-size:64px;line-height:1;margin:6px 0 4px}
 .gateov .gatep{font-size:20px;line-height:1.5;margin:8px 0}
 .gateov .gatec{font-size:17px;background:#fff7e0;border-radius:14px;padding:10px;margin:8px 0 14px}
+
+/* v127 phone (Galaxy A10, 360x760) responsive pass */
+.hero>*{min-width:0}
+@media (max-width:480px){
+  .wrap{padding-left:8px;padding-right:8px;padding-top:8px}
+  .sheet{padding:12px 10px 16px;border-radius:20px}
+  /* home: nothing wider than the screen */
+  .hero{gap:12px}
+  .haru-hero{grid-template-columns:96px minmax(0,1fr)!important;width:100%}
+  .haru-hero .bubble{max-width:100%;font-size:15px}
+  .haru-hero .startrow{grid-column:1/-1;width:100%}
+  #startBtn{min-width:0!important;width:100%}
+  .hero h2{font-size:28px;line-height:1.25;word-break:keep-all}
+  .hero p,.hero .muted{word-break:keep-all;overflow-wrap:anywhere}
+  .seg{flex-wrap:wrap;gap:4px}.seg button{min-width:44px;min-height:44px;padding:6px 10px;white-space:nowrap}
+  .opts .row{flex-wrap:wrap}
+  /* stat pills: all four fit on one row */
+  .stats{gap:4px}.stats .stat{font-size:14px;padding:4px 7px 4px 5px;gap:3px;flex:1 1 0}
+  .stats .stat .ic{font-size:16px}.stats .sic{width:18px;height:18px}
+  .stat.lvup .lvup-t{font-size:.5em;letter-spacing:0}
+  /* bigger touch targets */
+  .tabs .tab{min-height:44px;font-size:16px}
+  .btn.small{min-height:40px}
+  .dchance,.dspare{min-height:44px}
+  .wchip{min-height:44px;font-size:20px}
+  .tile{min-width:48px;min-height:48px}
+  /* games */
+  .ghead{flex-wrap:wrap;row-gap:6px}
+  .mcard.mw{font-size:22px}
+  .sky2{height:52vh!important;min-height:300px}
+  .tutbox{padding:12px}.tutscreen{height:200px}.tutcap{font-size:16px}
+  .lvg-box{width:94vw!important}
+}
+
+/* v127b laptop home: headline shrinks with the column so it never runs under Haru's bubble */
+@media (min-width:900px){body.homev .hero h2{font-size:clamp(30px,2.75vw,46px)!important}}
 </style>
 
 <canvas id="fx"></canvas>
