@@ -1384,6 +1384,7 @@ body.homev .lvl{flex-wrap:wrap}
   html body .setline{display:none}
 }
 </style>
+<style id="vpin">.login-row #loginPin{flex:0 0 120px}.login-row #loginPin:not(:placeholder-shown){letter-spacing:.2em}@media (max-width:480px){.login-row #loginPin{flex:1 1 auto}}</style>
 
 <canvas id="fx"></canvas>
 <div class="wrap">
@@ -2830,7 +2831,7 @@ function flush() {
   }).catch(() => { ACAD.busy = false; ACAD.send = "wait"; sendLine(); });
 }
 function queueRound(rec) {
-  ACAD.outbox.push({ results: [rec], state: stateMsg() }); saveOutbox(); flush();
+  ACAD.outbox.push({ results: [rec], state: stateMsg(), tok: ACAD.user && ACAD.user.tok }); saveOutbox(); flush();
 }
 function loadRoster(cb) {
   apiGet({ action: "roster" }).then(res => { if (res && res.ok) { ACAD.roster = res.roster; LS.set("msw.roster", JSON.stringify(res.roster)); } ACAD.rosterErr = !(res && res.ok); cb && cb(); })
@@ -2842,12 +2843,12 @@ function recentNames() { try { return JSON.parse(LS.get("msw.recent") || "[]"); 
 function renderLogin(msg) {
   const box = $("#loginBox");
   const rec = recentNames();
-  let h = `<div class="login-haru"><div class="bubble down" data-who="Haru">${ACAD.choices ? "Same nickname, more friends!<br>Find your name." : "Hi! I'm Haru 👋<br>Type your nickname and let's start!"}</div><div class="haru-stand"><i class="haru-anim" role="img" aria-label="하루" style="background-image:url(${HARU_WAVE_ANIM})"></i><i class="ground-shadow"></i></div></div>`;
+  let h = `<div class="login-haru"><div class="bubble down" data-who="Haru">${ACAD.choices ? "Same nickname, more friends!<br>Find your name." : (ACAD.on ? "Hi! I'm Haru 👋<br>Type your nickname and PIN!" : "Hi! I'm Haru 👋<br>Type your nickname and let's start!")}</div><div class="haru-stand"><i class="haru-anim" role="img" aria-label="하루" style="background-image:url(${HARU_WAVE_ANIM})"></i><i class="ground-shadow"></i></div></div>`;
   if (ACAD.choices) {
     h += `<h2 class="login-h">${esc(ACAD.choices[0].n)} · 내 이름을 골라요</h2><div class="pickgrid">${ACAD.choices.map((r, i) => `<button class="pick cls" data-ch="${i}"><b>${esc(r.c || r.n)}</b></button>`).join("")}</div><div class="row" style="justify-content:center;margin-top:14px"><button class="btn" id="chBack">◀ 닉네임 다시 쓰기</button></div>`;
   } else {
-    h += `<form class="login-form" id="loginForm" autocomplete="off"><label class="login-h" for="loginName">닉네임 쓰고 학습 시작!</label>
-      <div class="login-row"><input id="loginName" class="field" placeholder="예: Ella" maxlength="20" autocapitalize="off" spellcheck="false"><button class="btn primary" type="submit">Let's Go ▶</button></div>
+    h += `<form class="login-form" id="loginForm" autocomplete="off"><label class="login-h" for="loginName">${ACAD.on ? "닉네임과 PIN 쓰고 학습 시작!" : "닉네임 쓰고 학습 시작!"}</label>
+      <div class="login-row"><input id="loginName" class="field" placeholder="예: Ella" maxlength="20" autocapitalize="off" spellcheck="false">${ACAD.on ? `<input id="loginPin" class="field" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="PIN" autocomplete="off" aria-label="PIN 4자리">` : ""}<button class="btn primary" type="submit">Let's Go ▶</button></div>
       <div class="login-msg" id="loginMsg" role="status">${msg ? esc(msg) : ""}</div>${ACAD.on ? "" : `<p class="login-demo">🧪 연습용 미리보기예요. 학원 명단을 확인하지 않아서 아무 닉네임이나 들어가지고, 기록은 이 기기에만 남아요. 학생들은 학원 사이트 주소로 들어와요.</p>`}</form>`;
   }
   box.innerHTML = h;
@@ -2855,53 +2856,47 @@ function renderLogin(msg) {
   $$("[data-ch]", box).forEach(b => b.onclick = () => { const r = ACAD.choices[+b.dataset.ch]; ACAD.choices = null; login(r.c, r.n); });
   $$("[data-rc]", box).forEach(b => b.onclick = () => { const r = rec[+b.dataset.rc]; if (ACAD.on) tryName(r.n, r.c); else login("", r.n); });
   const f = $("#loginForm");
-  if (f) { const inp = $("#loginName"); if (!matchMedia("(pointer: coarse)").matches) inp.focus(); f.onsubmit = e => { e.preventDefault(); tryName(inp.value); }; }
+  if (f) { const inp = $("#loginName"); if (!matchMedia("(pointer: coarse)").matches) inp.focus(); f.onsubmit = e => { e.preventDefault(); const pp = $("#loginPin"); tryName(inp.value, null, pp ? pp.value : ""); }; }
 }
-function tryName(raw, preferCls) {
+function tryName(raw, preferCls, pin) {
   const name = String(raw || "").trim().replace(/\s+/g, " ");
+  const bad = (msg, keepPin) => { sfx("denied"); renderLogin(msg); const inp = $("#loginName"); if (inp) inp.value = name; const pp = $("#loginPin"); if (pp && name) { pp.classList.add("nope"); try { pp.focus(); } catch (e) {} } const lm = $("#loginMsg"); if (lm) lm.classList.add("bad"); };
   if (!name) { renderLogin("닉네임을 써 주세요."); return; }
   if (!ACAD.on) return login("", name);
-  if (!ACAD.roster.length) {
-    const m = $("#loginMsg"); if (m) m.textContent = "명단을 확인하는 중이에요…";
-    return loadRoster(() => { if (ACAD.roster.length) tryName(name, preferCls); else renderLogin("명단을 불러오지 못했어요. 인터넷 연결을 확인해 주세요."); });
-  }
-  const k = nkey(name), hits = [];
-  ACAD.roster.forEach(r => r.n.forEach(n => { if (nkey(n) === k) hits.push({ c: r.c, n }); }));
-  const pref = preferCls && hits.find(h => h.c === preferCls);
-  if (pref) return login(pref.c, pref.n);
-  if (hits.length === 1) return login(hits[0].c, hits[0].n);
-  if (hits.length > 1) { ACAD.choices = hits; sfx("pop"); return renderLogin(); }
-  const bk = s => nkey(s).replace(/\d+$/, ""), nums = []; ACAD.roster.forEach(r => r.n.forEach(n => { if (bk(n) === bk(name) && nkey(n) !== bk(n)) nums.push(n); }));
-  if (nums.length) { sfx("denied"); return renderLogin(`닉네임 뒤에 번호까지 써 주세요. 예: ${nums[0]}`); }
-  sfx("denied"); renderLogin("닉네임을 확인해 주세요");
-  const inp = $("#loginName"); if (inp) { inp.value = name; inp.classList.add("nope"); try { inp.select(); } catch (e) {} }
-  const lm = $("#loginMsg"); if (lm) lm.classList.add("bad");
+  pin = String(pin || "").replace(/\D/g, "");
+  if (pin.length !== 4) return bad("PIN 4자리 숫자를 써 주세요.");
+  const m = $("#loginMsg"); if (m) { m.textContent = "확인하는 중이에요…"; m.classList.remove("bad"); }
+  apiPost({ auth: { name, pin, when: stamp(new Date()), device: deviceKind() } }).then(res => {
+    if (res && res.ok && res.tok) return login("", res.name, res.tok, res.state);
+    if (!res || !res.error) return bad("연결이 잘 안 돼요. 잠시 뒤에 다시 해 주세요.");
+    if (res.error === "locked") return bad(`여러 번 틀려서 ${res.wait || 10}분 동안 막혔어요. 잠시 뒤에 다시 해 주세요.`);
+    if (res.error === "nopin") return bad("아직 PIN이 없어요. 선생님께 말해 주세요.");
+    if (res.error === "login") return bad("학원 기록 서버가 아직 예전 버전이에요. 선생님께 말해 주세요.");
+    bad("닉네임이나 PIN이 맞지 않아요" + (res.left ? ` (${res.left}번 남았어요)` : ""));
+  }).catch(() => bad("인터넷 연결을 확인해 주세요."));
 }
-function login(cls, name) {
-  ACAD.user = { cls, name }; ACAD.choices = null; STK.lv = null;
+function login(cls, name, tok, remoteState) {
+  ACAD.user = { cls, name, tok }; ACAD.choices = null; STK.lv = null;
   let local = load();
   if (!local && ACAD.on) { try { const ks = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i), p = String(k).split("|"); if (p.length === 3 && p[0] === KEY && p[2] === name && p[1] && p[1] !== cls) ks.push(k); } if (ks.length === 1) { local = JSON.parse(localStorage.getItem(ks[0]) || "null"); localStorage.removeItem(ks[0]); } } catch (e) {} }
   if (!local && !cls) { try { const old = JSON.parse(LS.get(KEY) || "null"); if (old && !old.migrated && (!old.name || nkey(old.name) === nkey(name))) { local = old; old.migrated = 1; LS.set(KEY, JSON.stringify(old)); } } catch (e) {} }
   S = normState(local); S.name = name; save();
   try { localStorage.removeItem("msw.recent"); } catch (e) {}
-  if (ACAD.on) { ACAD.outbox.push({ login: { cls, name, when: stamp(new Date()), device: deviceKind() } }); saveOutbox(); flush(); }
   rebuildPool(); applyAudio(); sfx("start");
   show("home");
-  if (ACAD.on) apiGet({ action: "mine", cls, name }).then(res => {
-    if (!res || !res.ok || !res.state || !ACAD.user || ACAD.user.cls !== cls || ACAD.user.name !== name) return;
-    const remote = unpackState(res.state);
+  if (ACAD.on && remoteState) {
+    const remote = unpackState(remoteState);
     if ((remote.ts || 0) > (S.ts || 0)) {
       S = normState(remote); S.name = name; save(); rebuildPool();
       if (!Q) show($("#v-stickers").hidden ? "home" : "stickers"); else renderTop();
       toast("☁️ 다른 기기에서 공부한 기록을 불러왔어요");
     }
-  }).catch(() => {});
+  }
 }
 function logout() {
   Q = null; ACAD.user = null; ACAD.choices = null;
   S = normState(null);
   show("login");
-  if (ACAD.on) loadRoster();
 }
 
 /* ---------- quiz ---------- */
@@ -4064,13 +4059,26 @@ function fitScreen() {
   const el = FIT.el; if (!el) return;
   const root = document.documentElement.style;
   if (innerWidth < 900 || innerWidth < innerHeight) { if (FIT.z !== 1) { FIT.z = 1; el.style.zoom = ""; } el.style.maxWidth = ""; root.removeProperty("--fitvh"); return; }
+  /* the layout width depends on the zoom (laptop: fill the window width), and the page height depends on that width,
+     so find a zoom that agrees with itself before applying it; when two zooms keep flipping, keep the smaller one (it fits) */
+  const widthFor = z => Math.round(Math.min(2800, (innerWidth - 12) / z)) + "px";
+  const want = z => {   // zoom that fits the window, measured with the layout width that zoom z would give
+    el.style.maxWidth = widthFor(z);
+    const natural = el.getBoundingClientRect().height / FIT.z + 10;   // unscaled page height (without the fill-height stretch)
+    return Math.max(.5, Math.floor(Math.min(1.25, innerHeight / natural) * 100) / 100);
+  };
   document.body.classList.add("fitmeasure");
-  const natural = el.getBoundingClientRect().height / FIT.z + 10;   // unscaled page height (without the fill-height stretch)
+  let z = FIT.z;
+  const tried = [z];
+  for (let i = 0; i < 6; i++) {
+    const n = want(z);
+    if (Math.abs(n - z) < .02) break;
+    if (tried.some(t => Math.abs(t - n) < .005)) { z = Math.min(z, n); break; }   // flip-flop: settle on the smaller zoom
+    tried.push(n); z = n;
+  }
   document.body.classList.remove("fitmeasure");
-  let z = Math.min(1.25, innerHeight / natural); z = Math.max(.5, Math.floor(z * 100) / 100);
   if (Math.abs(z - FIT.z) >= .02) { FIT.z = z; el.style.zoom = z === 1 ? "" : String(z); }
-  /* laptop: fill the window width too (layout width grows as zoom shrinks) */
-  el.style.maxWidth = Math.round(Math.min(2800, (innerWidth - 12) / FIT.z)) + "px";
+  el.style.maxWidth = widthFor(FIT.z);
   root.setProperty("--fitvh", Math.round(innerHeight / FIT.z) + "px");
 }
 const fitSoon = () => { clearTimeout(FIT.t); FIT.t = setTimeout(fitScreen, 60); };
@@ -4078,7 +4086,8 @@ addEventListener("resize", fitSoon);
 if (window.ResizeObserver && FIT.el) new ResizeObserver(fitSoon).observe(FIT.el.querySelector(".sheet") || FIT.el);
 setInterval(fitScreen, 1200);
 show("login");
-if (ACAD.on) { loadRoster(); flush(); setInterval(flush, 60000); addEventListener("online", flush); }
+try { localStorage.removeItem("msw.roster"); } catch (e) {}
+if (ACAD.on) { flush(); setInterval(flush, 60000); addEventListener("online", flush); }
 })();
 
 </script>
