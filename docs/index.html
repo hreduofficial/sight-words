@@ -4059,13 +4059,26 @@ function fitScreen() {
   const el = FIT.el; if (!el) return;
   const root = document.documentElement.style;
   if (innerWidth < 900 || innerWidth < innerHeight) { if (FIT.z !== 1) { FIT.z = 1; el.style.zoom = ""; } el.style.maxWidth = ""; root.removeProperty("--fitvh"); return; }
+  /* the layout width depends on the zoom (laptop: fill the window width), and the page height depends on that width,
+     so find a zoom that agrees with itself before applying it; when two zooms keep flipping, keep the smaller one (it fits) */
+  const widthFor = z => Math.round(Math.min(2800, (innerWidth - 12) / z)) + "px";
+  const want = z => {   // zoom that fits the window, measured with the layout width that zoom z would give
+    el.style.maxWidth = widthFor(z);
+    const natural = el.getBoundingClientRect().height / FIT.z + 10;   // unscaled page height (without the fill-height stretch)
+    return Math.max(.5, Math.floor(Math.min(1.25, innerHeight / natural) * 100) / 100);
+  };
   document.body.classList.add("fitmeasure");
-  const natural = el.getBoundingClientRect().height / FIT.z + 10;   // unscaled page height (without the fill-height stretch)
+  let z = FIT.z;
+  const tried = [z];
+  for (let i = 0; i < 6; i++) {
+    const n = want(z);
+    if (Math.abs(n - z) < .02) break;
+    if (tried.some(t => Math.abs(t - n) < .005)) { z = Math.min(z, n); break; }   // flip-flop: settle on the smaller zoom
+    tried.push(n); z = n;
+  }
   document.body.classList.remove("fitmeasure");
-  let z = Math.min(1.25, innerHeight / natural); z = Math.max(.5, Math.floor(z * 100) / 100);
   if (Math.abs(z - FIT.z) >= .02) { FIT.z = z; el.style.zoom = z === 1 ? "" : String(z); }
-  /* laptop: fill the window width too (layout width grows as zoom shrinks) */
-  el.style.maxWidth = Math.round(Math.min(2800, (innerWidth - 12) / FIT.z)) + "px";
+  el.style.maxWidth = widthFor(FIT.z);
   root.setProperty("--fitvh", Math.round(innerHeight / FIT.z) + "px");
 }
 const fitSoon = () => { clearTimeout(FIT.t); FIT.t = setTimeout(fitScreen, 60); };
