@@ -2844,7 +2844,7 @@ function renderLogin(msg) {
   const rec = recentNames();
   let h = `<div class="login-haru"><div class="bubble down" data-who="Haru">${ACAD.choices ? "Same nickname, more friends!<br>Find your name." : "Hi! I'm Haru 👋<br>Type your nickname and let's start!"}</div><div class="haru-stand"><i class="haru-anim" role="img" aria-label="하루" style="background-image:url(${HARU_WAVE_ANIM})"></i><i class="ground-shadow"></i></div></div>`;
   if (ACAD.choices) {
-    h += `<h2 class="login-h">${esc(ACAD.choices[0].n)} · 내 이름을 골라요</h2><div class="pickgrid">${ACAD.choices.map((r, i) => `<button class="pick cls" data-ch="${i}"><b>${esc(r.c)}</b></button>`).join("")}</div><div class="row" style="justify-content:center;margin-top:14px"><button class="btn" id="chBack">◀ 닉네임 다시 쓰기</button></div>`;
+    h += `<h2 class="login-h">${esc(ACAD.choices[0].n)} · 내 이름을 골라요</h2><div class="pickgrid">${ACAD.choices.map((r, i) => `<button class="pick cls" data-ch="${i}"><b>${esc(r.c || r.n)}</b></button>`).join("")}</div><div class="row" style="justify-content:center;margin-top:14px"><button class="btn" id="chBack">◀ 닉네임 다시 쓰기</button></div>`;
   } else {
     h += `<form class="login-form" id="loginForm" autocomplete="off"><label class="login-h" for="loginName">닉네임 쓰고 학습 시작!</label>
       <div class="login-row"><input id="loginName" class="field" placeholder="예: Ella" maxlength="20" autocapitalize="off" spellcheck="false"><button class="btn primary" type="submit">Let's Go ▶</button></div>
@@ -2871,6 +2871,8 @@ function tryName(raw, preferCls) {
   if (pref) return login(pref.c, pref.n);
   if (hits.length === 1) return login(hits[0].c, hits[0].n);
   if (hits.length > 1) { ACAD.choices = hits; sfx("pop"); return renderLogin(); }
+  const bk = s => nkey(s).replace(/\d+$/, ""), nums = []; ACAD.roster.forEach(r => r.n.forEach(n => { if (bk(n) === bk(name) && nkey(n) !== bk(n)) nums.push(n); }));
+  if (nums.length) { sfx("denied"); return renderLogin(`닉네임 뒤에 번호까지 써 주세요. 예: ${nums[0]}`); }
   sfx("denied"); renderLogin("닉네임을 확인해 주세요");
   const inp = $("#loginName"); if (inp) { inp.value = name; inp.classList.add("nope"); try { inp.select(); } catch (e) {} }
   const lm = $("#loginMsg"); if (lm) lm.classList.add("bad");
@@ -2878,7 +2880,7 @@ function tryName(raw, preferCls) {
 function login(cls, name) {
   ACAD.user = { cls, name }; ACAD.choices = null; STK.lv = null;
   let local = load();
-  if (!local && cls) { try { const base = String(cls).replace(/\d+$/, ""); for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i), p = String(k).split("|"); if (p.length === 3 && p[0] === KEY && p[2] === name && p[1] !== cls && maskName(p[1]) === base) { local = JSON.parse(localStorage.getItem(k) || "null"); localStorage.removeItem(k); break; } } } catch (e) {} }
+  if (!local && ACAD.on) { try { const ks = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i), p = String(k).split("|"); if (p.length === 3 && p[0] === KEY && p[2] === name && p[1] && p[1] !== cls) ks.push(k); } if (ks.length === 1) { local = JSON.parse(localStorage.getItem(ks[0]) || "null"); localStorage.removeItem(ks[0]); } } catch (e) {} }
   if (!local && !cls) { try { const old = JSON.parse(LS.get(KEY) || "null"); if (old && !old.migrated && (!old.name || nkey(old.name) === nkey(name))) { local = old; old.migrated = 1; LS.set(KEY, JSON.stringify(old)); } } catch (e) {} }
   S = normState(local); S.name = name; save();
   try { localStorage.removeItem("msw.recent"); } catch (e) {}
