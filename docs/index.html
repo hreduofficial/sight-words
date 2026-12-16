@@ -2345,6 +2345,9 @@ function gateNotice() {
   try { sfx("levelup"); } catch (e) {}
   ov.querySelector("button").onclick = () => ov.remove();
 }
+let badgeArm = false;
+{ const g = document.getElementById("badgeGrid"); const go = () => { if (badgeArm) { badgeArm = false; badgeIntro(); } };
+  g.addEventListener("mouseenter", go); g.addEventListener("touchstart", go, { passive: true }); }
 function badgeIntro() {
   const step = (pic, txt, onok) => {
     const ov = document.createElement("div"); ov.className = "tutov gateov";
@@ -2763,7 +2766,7 @@ function show(v) {
   if (v === "games") renderGames();
   if (v === "home") renderHome();
   if (v === "words") renderWords();
-  if (v === "stickers") { renderStickers(); if (ACAD.user) setTimeout(badgeIntro, 300); }
+  if (v === "stickers") { renderStickers(); badgeArm = !!ACAD.user; }
   renderTop();
   AUDIO.play(v);
   scrollTo({ top: 0 });
