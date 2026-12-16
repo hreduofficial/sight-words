@@ -2348,6 +2348,15 @@ function gateNotice() {
 let badgeArm = false;
 { const g = document.getElementById("badgeGrid"); const go = () => { if (badgeArm) { badgeArm = false; badgeIntro(); } };
   g.addEventListener("mouseenter", go); g.addEventListener("touchstart", go, { passive: true }); }
+function infoPop(pic, txt, onok) {
+    const ov = document.createElement("div"); ov.className = "tutov gateov";
+    ov.innerHTML = `<div class="tutbox"><div class="gatepic">${pic}</div><p class="gatep"><b>${txt}</b></p><button class="btn primary tutok" type="button">확인</button></div>`;
+    document.body.appendChild(ov);
+    ov.querySelector("button").onclick = () => { ov.remove(); if (onok) onok(); };
+}
+let stkArm = false;
+{ const g = document.querySelector(".stk-book"); const go = () => { if (stkArm) { stkArm = false; infoPop("⭐💵", "사이트워드 시리즈별 스티커를<br>모두 모으면, 150달러가 생겨!"); } };
+  g.addEventListener("mouseenter", go); g.addEventListener("touchstart", go, { passive: true }); }
 function badgeIntro() {
   const step = (pic, txt, onok) => {
     const ov = document.createElement("div"); ov.className = "tutov gateov";
@@ -2766,7 +2775,7 @@ function show(v) {
   if (v === "games") renderGames();
   if (v === "home") renderHome();
   if (v === "words") renderWords();
-  if (v === "stickers") { renderStickers(); badgeArm = !!ACAD.user; }
+  if (v === "stickers") { renderStickers(); badgeArm = stkArm = !!ACAD.user; }
   renderTop();
   AUDIO.play(v);
   scrollTo({ top: 0 });
