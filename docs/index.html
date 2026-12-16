@@ -2345,6 +2345,16 @@ function gateNotice() {
   try { sfx("levelup"); } catch (e) {}
   ov.querySelector("button").onclick = () => ov.remove();
 }
+function badgeIntro() {
+  const step = (pic, txt, onok) => {
+    const ov = document.createElement("div"); ov.className = "tutov gateov";
+    ov.innerHTML = `<div class="tutbox"><div class="gatepic">${pic}</div><p class="gatep"><b>${txt}</b></p><button class="btn primary tutok" type="button">확인</button></div>`;
+    document.body.appendChild(ov);
+    ov.querySelector("button").onclick = () => { ov.remove(); if (onok) onok(); };
+  };
+  step("🏅🚪", "뱃지를 모두 모으면<br>20레벨 이상 갈 수 있는 길이 생겨!", () =>
+    step("🏅💵", "뱃지를 모두 모으면,<br>500달러도 생긴다는 사실!"));
+}
 function levelName(n) { const L = LEVELS[Math.min(n, LV_MAX)]; return `Lv.${Math.min(n, LV_MAX) + 1} ${L.e} ${L.en}`; }
 function showLevelGuide() {
   const cur = levelOf(S.xp);
@@ -2753,7 +2763,7 @@ function show(v) {
   if (v === "games") renderGames();
   if (v === "home") renderHome();
   if (v === "words") renderWords();
-  if (v === "stickers") renderStickers();
+  if (v === "stickers") { renderStickers(); if (ACAD.user) setTimeout(badgeIntro, 300); }
   renderTop();
   AUDIO.play(v);
   scrollTo({ top: 0 });
