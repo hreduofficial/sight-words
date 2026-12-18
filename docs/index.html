@@ -1385,6 +1385,15 @@ body.homev .lvl{flex-wrap:wrap}
 }
 </style>
 <style id="vpin">.login-row #loginPin{flex:1 1 0;-webkit-text-security:disc}.login-row #loginPin:not(:placeholder-shown){letter-spacing:.2em}@media (max-width:480px){.login-row #loginPin{flex:1 1 auto}}<style id="vbrand">.brand-logos .lg.custom{height:clamp(26px,3.4vw,46px);width:auto;max-width:100%;flex:0 1 auto;object-fit:contain;object-position:left center}#brandLogos .lg[alt="HREDU n TECH"]{height:clamp(15px,2.2vw,28px);width:auto;flex:0 1 auto;max-width:100%}#brandName[hidden]{display:none!important}</style></style>
+<style id="vidle">
+#idleNudge{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;background:rgba(30,20,60,.28)}
+#idleNudge .in-box{background:#fff;border-radius:24px;padding:22px 26px;max-width:min(420px,88vw);text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.25);animation:inpop .35s cubic-bezier(.2,1.4,.4,1)}
+#idleNudge .in-em{font-size:54px;line-height:1}
+#idleNudge .in-tx{font-size:20px;font-weight:800;margin:10px 0 14px;line-height:1.45;color:#3b2a6b}
+@keyframes inpop{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+.ans.spark{animation:sparkle 1s ease-in-out infinite;box-shadow:0 0 0 3px #ffd84d,0 0 18px 4px rgba(255,200,40,.9)}
+@keyframes sparkle{0%,100%{transform:scale(1);filter:brightness(1)}50%{transform:scale(1.05);filter:brightness(1.12)}}
+</style>
 
 <canvas id="fx"></canvas>
 <div class="wrap">
@@ -2981,12 +2990,37 @@ function ask() {
   $("#qSentence").innerHTML = it.listen ? `Listen and choose the word. <span class="blank" id="blank">${esc(en.w)}</span>` : sentenceHTML(en);
   $("#sayBtn").textContent = it.listen ? "🔊 단어 듣기" : "🔊 문장 듣기";
   $("#hintBtn").disabled = false;
+  idleArm(it);
   const m0 = !it.listen && en.s.match(wordRe(en.w)), cap = m0 && m0.index + m0[1].length === 0 && /^[A-Z]/.test(m0[2]);
   const disp = o => cap ? o.charAt(0).toUpperCase() + o.slice(1) : o;
   $("#qAnswers").innerHTML = it.opts.map((o, k) => `<button class="ans" data-w="${esc(o)}"><span class="k">${k + 1}</span>${esc(disp(o))}</button>`).join("");
   coach("stand", Q.combo >= 2 ? `<span class="combo">🔥 ${Q.combo} combo</span> Keep going!` : (Q.i === 0 ? `${S.name ? esc(S.name) + ", " : ""}ready? ` : "") + PROMPTS[Math.floor(Math.random() * PROMPTS.length)]);
   if (en.s) prefetchClip("S|" + en.s);
   if (it.listen) setTimeout(() => speak(en.w, .8), 250);
+}
+
+/* idle nudge: if nothing is answered for a while, one popup + two sparkling choices (answer + a look-alike) */
+let idleT = 0;
+function idleClear() { clearTimeout(idleT); const n = $("#idleNudge"); if (n) n.remove(); $$("#qAnswers .ans.spark").forEach(b => b.classList.remove("spark")); }
+function idleArm(it) {
+  idleClear();
+  idleT = setTimeout(function fire() {
+    if (!Q || Q.items[Q.i] !== it || it.answered || it.nudged) return;
+    if (document.hidden || $("#v-quiz").hidden) return void (idleT = setTimeout(fire, 3000));
+    it.nudged = true;
+    const nick = (ACAD.user && ACAD.user.name) || S.name || "";
+    const d = document.createElement("div"); d.id = "idleNudge";
+    d.innerHTML = `<div class="in-box"><div class="in-em">🐹</div><div class="in-tx">${nick ? esc(nick) + " 친구야!" : "친구야!"}<br>조금만 더 집중해서 같이 풀어보자!</div><button class="btn small" id="idleOk">알겠어요 👍</button></div>`;
+    document.body.appendChild(d);
+    const close = () => d.remove();
+    $("#idleOk").onclick = close; d.onclick = e => { if (e.target === d) close(); };
+    setTimeout(close, 6000);
+    const btns = $$("#qAnswers .ans:not(:disabled)");
+    const right = btns.find(b => b.dataset.w === it.e.w);
+    const wr = shuffle(btns.filter(b => b !== right))[0];
+    [right, wr].forEach(b => b && b.classList.add("spark"));
+    sfx("hint");
+  }, 15000);
 }
 function sayCurrent() {
   if (!Q) return; const it = Q.items[Q.i];
@@ -3013,7 +3047,7 @@ document.addEventListener("keydown", e => {
 
 function answer(btn) {
   const it = Q.items[Q.i]; if (it.answered) return;
-  it.answered = true;
+  it.answered = true; idleClear();
   const en = it.e, ok = btn.dataset.w === en.w, secs = (performance.now() - it.t0) / 1000;
   const p = prog(en.w); p.seen++;
   $$("#qAnswers .ans").forEach(b => { b.disabled = true; if (ok && b.dataset.w === en.w) b.classList.add("right"); });
