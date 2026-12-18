@@ -1394,6 +1394,30 @@ body.homev .lvl{flex-wrap:wrap}
 .ans.spark{animation:sparkle 1s ease-in-out infinite;box-shadow:0 0 0 3px #ffd84d,0 0 18px 4px rgba(255,200,40,.9)}
 @keyframes sparkle{0%,100%{transform:scale(1);filter:brightness(1)}50%{transform:scale(1.05);filter:brightness(1.12)}}
 </style>
+<style id="vplan">
+#planBox{text-align:center;padding:26px 18px 30px;max-width:760px;margin:0 auto}
+#planBox .pl-h{font-size:clamp(26px,4vw,40px);font-weight:900;margin:6px 0 2px}
+#planBox .pl-sub{color:#555;font-size:clamp(15px,2vw,19px);margin-bottom:14px}
+#planBox .pl-card{background:#fff;border-radius:22px;padding:18px 20px;box-shadow:0 4px 0 rgba(0,0,0,.08),inset 0 0 0 2px #cfeee9;margin:12px auto;max-width:520px}
+#planBox .pl-step{font-size:clamp(30px,6vw,52px);font-weight:900;color:#d81f7d;line-height:1.1}
+#planBox .pl-half{font-size:clamp(18px,3vw,26px);font-weight:800;margin-top:4px}
+#planBox .pl-meta{font-size:clamp(14px,2vw,18px);color:#666;margin-top:6px}
+#planBox .pl-haru{height:150px;margin:0 auto}
+#planBox .pl-go{font-size:clamp(20px,3vw,28px);padding:14px 38px;margin-top:10px}
+#planBox .pl-free{margin-top:14px}
+</style>
+<style id="vplan2">
+#planBox .pl-list{max-width:560px;margin:14px auto 0;text-align:left}
+#planBox .pl-list h3{font-size:16px;margin:12px 0 6px;color:#0f6b63}
+#planBox .pl-chips{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+#planBox .chip{position:relative;background:#f1f5f4;border-radius:12px;padding:10px 4px;text-align:center;font-weight:800;font-size:15px;color:#9aa;overflow:hidden}
+#planBox .chip.cur{background:#fff;color:#d81f7d;box-shadow:0 0 0 3px #d81f7d}
+#planBox .chip.done{background:#fff;color:#333;box-shadow:inset 0 0 0 2px #cfeee9}
+#planBox .chip.lvdone{grid-column:span 5;padding:12px 4px;font-size:17px}
+#planBox .stamp{position:absolute;right:4px;top:50%;transform:translateY(-50%) rotate(-14deg);border:2.5px solid #d8322b;color:#d8322b;font-weight:900;font-size:11px;letter-spacing:1px;padding:0 5px;border-radius:5px;background:rgba(255,255,255,.55)}
+#planBox .chip.lvdone .stamp{font-size:14px;right:14px}
+@media(max-width:480px){#planBox .pl-chips{grid-template-columns:repeat(4,1fr)}#planBox .chip.lvdone{grid-column:span 4}}
+</style>
 
 <canvas id="fx"></canvas>
 <div class="wrap">
@@ -1421,6 +1445,7 @@ body.homev .lvl{flex-wrap:wrap}
 
   <!-- LOGIN (academy mode) -->
   <section id="v-login" hidden><div class="panel" id="loginBox"></div></section>
+  <section id="v-plan" hidden><div class="panel" id="planBox"></div></section>
 
   <!-- HOME -->
   <section id="v-home">
@@ -2775,7 +2800,7 @@ function show(v) {
   if (v === "words") v = "home";
   if (!ACAD.user) v = "login";
   if (v !== "play") gStop();
-  ["home", "quiz", "result", "words", "stickers", "login", "games", "play"].forEach(x => $("#v-" + x).hidden = x !== v);
+  ["home", "quiz", "result", "words", "stickers", "login", "games", "play", "plan"].forEach(x => $("#v-" + x).hidden = x !== v);
   document.body.classList.toggle("in-login", v === "login");
   document.body.classList.toggle("focus", v === "quiz" || v === "play");
   document.body.classList.toggle("homev", v === "home" || v === "games" || v === "stickers" || v === "result");   // study/game: hide the big title + tabs so it fits one screen
@@ -2783,6 +2808,7 @@ function show(v) {
   $$(".tab").forEach(t => t.setAttribute("aria-selected", String(t.dataset.v === v || (v === "quiz" || v === "result") && t.dataset.v === "home" || v === "play" && t.dataset.v === "games")));
   if (v === "games") renderGames();
   if (v === "home") renderHome();
+  if (v === "plan") renderPlan();
   if (v === "words") renderWords();
   if (v === "stickers") { renderStickers(); badgeArm = stkArm = !!ACAD.user; }
   renderTop();
@@ -2806,16 +2832,26 @@ function renderHome() {
   $("#startBtn").disabled = !cnt;
   typeIn($("#heroBubble"), `<b class="welcome">Welcome</b> 🎉<br>Hi${S.name ? ", <b>" + esc(S.name) + "</b>" : ""}! <span class="nw">Welcome to Sight Words</span> 👋<br>Today, let's do <b class="nw lvtxt"${lvTxt()}>[ ${esc(S.set.key || S.set.name)} · ${cnt} ${S.set.key ? "sentences" : "words"} ]</b>!`);
   const sel = $("#rgSel");
-  if (!sel.options.length) sel.innerHTML = `<option value="ALL">전체 1,023문장</option>` +
+  if (planLocked()) {
+    const cs = curStep(), lvc = RG_LV.filter(levelCleared);
+    sel.innerHTML = `<option value="${cs}">${cs} (지금 진도)</option>` + lvc.map(lv => `<option value="${lv}">${lvLabel(lv)} 전체 · CLEAR</option>`).join("");
+  } else if (!sel.options.length) sel.innerHTML = `<option value="ALL">전체 1,023문장</option>` +
     RG_LV.map(lv => `<optgroup label="${lv.replace("SW", "SW ")}"><option value="${lv}">${lv.replace("SW", "SW ")} 전체</option>${RG_STEPS.filter(x => x.startsWith(lv + "-")).map(x => `<option value="${x}">${x}</option>`).join("")}</optgroup>`).join("");
   sel.value = S.set.key || "";
   const rm = $("#roadmap");
   if (!rm.dataset.built) { rm.dataset.built = 1; rm.innerHTML = RG_LV.map((lv, i) => { const rows = RG.filter(r => r.lv === lv); return `<button data-lv="${lv}" style="background:${LV_COLORS[i % LV_COLORS.length]}">${lvLabel(lv)}<small>${i ? "" : "No."}${rows[0].n}~${rows[rows.length - 1].n}</small></button>`; }).join("")
     + Array.from({ length: Math.max(0, 10 - RG_LV.length) }, (_, k) => { const n = RG_LV.length + k + 1; return `<button class="soon" data-soon="${n}" aria-disabled="true" title="곧 열려요">SW ${n}<small>🔒 준비 중</small></button>`; }).join(""); }
   $$("#roadmap [data-soon]").forEach(b => b.onclick = () => { sfx("denied"); b.classList.remove("nope"); void b.offsetWidth; b.classList.add("nope"); toast(`🔒 SW ${b.dataset.soon}은 아직 준비 중이에요`); });
+  if (planLocked()) $$("#roadmap [data-lv]").forEach(b => { const lv = b.dataset.lv, ok = levelCleared(lv) || lv === curStep().split("-")[0]; b.classList.toggle("lockbtn", !ok); b.title = levelCleared(lv) ? "CLEAR! 전체 세트 복습" : ok ? "" : "아직 열리지 않았어요"; b.style.opacity = ok ? "" : ".45"; });
   $$("#roadmap [data-lv]").forEach(b => b.setAttribute("aria-pressed", String(S.set.key === b.dataset.lv || (S.set.key || "").startsWith(b.dataset.lv + "-"))));
 }
-function loadRG(key) { if (!key) return; S.set = rgSet(key); save(); rebuildPool(); renderHome(); renderTop(); toast(`📚 ${S.set.name} · ${S.set.words.length}문장`); }
+function loadRG(key) {
+  if (!key) return;
+  if (planLocked()) {
+    if (RG_LV.includes(key) && !levelCleared(key) && key === curStep().split("-")[0]) key = curStep();   // 지금 레벨 버튼 = 지금 진도
+    if (!allowedKey(key)) { sfx("denied"); toast("🔒 아직 열리지 않았거나 이미 끝낸 세트예요"); renderHome(); return; }
+  }
+  S.set = rgSet(key); save(); rebuildPool(); renderHome(); renderTop(); toast(`📚 ${S.set.name} · ${S.set.words.length}문장`); }
 $("#rgSel").onchange = e => loadRG(e.target.value);
 $("#roadmap").onclick = e => { const b = e.target.closest("[data-lv]"); if (b) loadRG(b.dataset.lv); };
 $("#stuName").oninput = e => { S.name = e.target.value.trim(); save(); renderTop(); };
@@ -2861,8 +2897,8 @@ function flush() {
     sendLine();
   }).catch(() => { ACAD.busy = false; ACAD.send = "wait"; sendLine(); });
 }
-function queueRound(rec) {
-  ACAD.outbox.push({ results: [rec], state: stateMsg(), tok: ACAD.user && ACAD.user.tok }); saveOutbox(); flush();
+function queueRound(rec, prog) {
+  ACAD.outbox.push({ results: [rec], state: stateMsg(), tok: ACAD.user && ACAD.user.tok, progress: prog || undefined }); saveOutbox(); flush();
 }
 function loadRoster(cb) {
   apiGet({ action: "roster" }).then(res => { if (res && res.ok) { ACAD.roster = res.roster; LS.set("msw.roster", JSON.stringify(res.roster)); } ACAD.rosterErr = !(res && res.ok); cb && cb(); })
@@ -2898,7 +2934,7 @@ function tryName(raw, preferCls, pin) {
   if (pin.length !== 4) return bad("비밀번호 4자리 숫자를 써 주세요.");
   const m = $("#loginMsg"); if (m) { m.textContent = "확인하는 중이에요…"; m.classList.remove("bad"); }
   apiPost({ auth: { name, pin, when: stamp(new Date()), device: deviceKind() } }).then(res => {
-    if (res && res.ok && res.tok) return login("", res.name, res.tok, res.state);
+    if (res && res.ok && res.tok) { ACAD.planRaw = res.plan || null; return login("", res.name, res.tok, res.state); }
     if (!res || !res.error) return bad("연결이 잘 안 돼요. 잠시 뒤에 다시 해 주세요.");
     if (res.error === "locked") return bad(`여러 번 틀려서 ${res.wait || 10}분 동안 막혔어요. 잠시 뒤에 다시 해 주세요.`);
     if (res.error === "nopin") return bad("아직 비밀번호가 없어요. 선생님께 말해 주세요.");
@@ -2908,30 +2944,104 @@ function tryName(raw, preferCls, pin) {
 }
 function login(cls, name, tok, remoteState) {
   ACAD.user = { cls, name, tok }; ACAD.choices = null; STK.lv = null;
+  { const r = ACAD.planRaw; ACAD.planRaw = null; ACAD.plan = r ? { pos: posOf(r.prog), amt: r.amt || "", age: r.age || "" } : null; }
   let local = load();
   if (!local && ACAD.on) { try { const ks = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i), p = String(k).split("|"); if (p.length === 3 && p[0] === KEY && p[2] === name && p[1] && p[1] !== cls) ks.push(k); } if (ks.length === 1) { local = JSON.parse(localStorage.getItem(ks[0]) || "null"); localStorage.removeItem(ks[0]); } } catch (e) {} }
   if (!local && !cls) { try { const old = JSON.parse(LS.get(KEY) || "null"); if (old && !old.migrated && (!old.name || nkey(old.name) === nkey(name))) { local = old; old.migrated = 1; LS.set(KEY, JSON.stringify(old)); } } catch (e) {} }
-  S = normState(local); S.name = name; save();
+  S = normState(local); S.name = name; applyPlanSet(true); save();
   try { localStorage.removeItem("msw.recent"); } catch (e) {}
   rebuildPool(); applyAudio(); sfx("start");
-  show("home");
+  show(ACAD.on && ACAD.plan ? "plan" : "home");
   if (ACAD.on && remoteState) {
     const remote = unpackState(remoteState);
     if ((remote.ts || 0) > (S.ts || 0)) {
-      S = normState(remote); S.name = name; save(); rebuildPool();
-      if (!Q) show($("#v-stickers").hidden ? "home" : "stickers"); else renderTop();
+      S = normState(remote); S.name = name; applyPlanSet(true); save(); rebuildPool();
+      if (!Q) { if (!$("#v-plan").hidden) renderPlan(); else show($("#v-stickers").hidden ? "home" : "stickers"); } else renderTop();
       toast("☁️ 다른 기기에서 공부한 기록을 불러왔어요");
     }
   }
 }
 function logout() {
-  Q = null; ACAD.user = null; ACAD.choices = null;
+  Q = null; ACAD.user = null; ACAD.choices = null; ACAD.plan = null;
   S = normState(null);
   show("login");
 }
 
 /* ---------- quiz ---------- */
 let Q = null;
+
+/* ---------- today's study plan (진도설정 / 학습분량 from the sheet) ---------- */
+const STEP_FIRST = {}; RG.forEach((r, i) => { if (!(r.step in STEP_FIRST)) STEP_FIRST[r.step] = i; });
+function posOf(prog) {
+  const m = String(prog || "").trim().match(/^(?:SW\s*)?(\d+)\s*[-–]\s*(\d+)\s*(앞|뒤|\+\s*(\d+))?/i);
+  if (!m) return 0;
+  const step = "SW" + m[1] + "-" + m[2]; if (!(step in STEP_FIRST)) return 0;
+  const off = m[3] === "뒤" ? 10 : m[4] ? +m[4] : 0;
+  return Math.min(STEP_FIRST[step] + off, RG.length);
+}
+function labelOf(pos) {
+  if (pos >= RG.length) return "완료";
+  const st = RG[pos].step, off = pos - STEP_FIRST[st];
+  return off === 0 ? st : off === 10 ? st + " 뒤" : st + " +" + off;
+}
+function amountOf(pl) {
+  const t = String(pl.amt || "").replace(/\s+/g, "");
+  if (t) {
+    if (/반/.test(t)) return 10;
+    let m = t.match(/^(\d+(?:\.\d+)?)장?$/); if (m) return Math.max(1, Math.min(100, Math.round(20 * +m[1])));
+    m = t.match(/^(\d+)(?:개|문장)$/); if (m) return Math.max(1, Math.min(100, +m[1]));
+  }
+  const age = parseInt(pl.age, 10);
+  return age >= 1 && age <= 8 ? 10 : 20;
+}
+const STEP_END = {}; RG.forEach((r, i) => { STEP_END[r.step] = i + 1; });
+const stepCleared = st => !!ACAD.plan && ACAD.plan.pos >= STEP_END[st];
+const levelCleared = lv => RG_STEPS.filter(x => x.startsWith(lv + "-")).every(stepCleared);
+const planLocked = () => ACAD.on && !!ACAD.plan;
+function curStep() { return RG[Math.min(ACAD.plan.pos, RG.length - 1)].step; }
+function allowedKey(k) { return !planLocked() || k === curStep() || (RG_LV.includes(k) && levelCleared(k)); }
+function applyPlanSet(force) {   // 교재 단계: 처음엔 SW1-1, 시트 진도설정이 바뀌면 그 단계로. 끝낸 작은 세트는 다시 열리지 않아요.
+  if (!ACAD.on || !ACAD.plan || !RG.length) return;
+  const st = curStep();
+  if (!S.set || (force ? S.set.key !== st : !allowedKey(S.set.key))) { S.set = rgSet(st); save(); }
+}
+function planInfo() {
+  const pl = ACAD.plan || { pos: 0, amt: "", age: "" };
+  const n = amountOf(pl), from = Math.min(pl.pos, RG.length), to = Math.min(from + n, RG.length);
+  return { from, to, n: to - from };
+}
+function renderPlan() {
+  const box = $("#planBox"); if (!box) return;
+  const pi = planInfo(), nick = ACAD.user ? ACAD.user.name : "";
+  const haru = `<img class="pl-haru" alt="하루" src="${HARU.wave}">`;
+  if (pi.n <= 0) {
+    box.innerHTML = `${haru}<div class="pl-h">${esc(nick)}, 교재를 모두 끝냈어요! 🎉</div><div class="pl-sub">선생님께 다음 진도를 물어봐요.</div><button class="btn pl-free" id="plFree">자유롭게 공부하기 ▶</button>`;
+  } else {
+    const a = RG[pi.from], b = RG[pi.to - 1], half = a.step === b.step ? (pi.n >= 20 ? "한 장 전체" : (pi.from - STEP_FIRST[a.step] === 0 ? "앞 반쪽" : pi.from - STEP_FIRST[a.step] === 10 ? "뒤 반쪽" : "")) : `${a.step} ~ ${b.step}`;
+    box.innerHTML = `${haru}<div class="pl-h">${esc(nick)} 친구, 오늘의 학습!</div><div class="pl-sub">오늘은 여기까지 같이 해 봐요 💪</div>
+      <div class="pl-card"><div class="pl-step">${a.step === b.step ? a.step : a.step + " → " + b.step}</div><div class="pl-half">${half}</div>
+      <div class="pl-meta">No.${a.n}~${b.n} · ${pi.n}문장</div></div>
+      <button class="btn primary pl-go" id="plGo">▶ 오늘의 학습 시작</button>
+      <div class="pl-free"><button class="btn small" id="plFree">자유롭게 공부하기</button></div>`;
+  }
+  const lvs = RG_LV.filter(levelCleared), cur = RG[Math.min(ACAD.plan ? ACAD.plan.pos : 0, RG.length - 1)];
+  let lh = lvs.map(lv => `<div class="chip lvdone done">${lvLabel(lv)} 전체<span class="stamp">CLEAR</span></div>`).join("");
+  const curLv = RG_LV.find(lv => !levelCleared(lv));
+  if (curLv) lh += RG_STEPS.filter(x => x.startsWith(curLv + "-")).map(x => `<div class="chip ${stepCleared(x) ? "done" : x === cur.step && pi.n > 0 ? "cur" : ""}">${x}${stepCleared(x) ? '<span class="stamp">CLEAR</span>' : ""}</div>`).join("");
+  box.insertAdjacentHTML("beforeend", `<div class="pl-list"><h3>🏅 나의 진도</h3><div class="pl-chips">${lh}</div></div>`);
+  const go = $("#plGo"); if (go) go.onclick = () => { sfx("start"); startPlan(); };
+  $("#plFree").onclick = () => show("home");
+}
+function startPlan() {
+  const pi = planInfo(); if (pi.n <= 0) return;
+  const rows = RG.slice(pi.from, pi.to), a = rows[0], b = rows[rows.length - 1];
+  S.set = { name: `ReengKi GO ${a.step === b.step ? a.step : a.step + "~" + b.step} (No.${a.n}~${b.n})`, key: a.step, words: rows.map(r => ({ w: norm(r.w), s: r.s, e: r.e, src: "rg", n: r.n })) };
+  const keep = { size: S.settings.size, mode: S.settings.mode };
+  S.settings.size = rows.length; S.settings.mode = "random";
+  start();
+  S.settings.size = keep.size; S.settings.mode = keep.mode; save();
+  if (Q) Q.plan = { from: pi.from, to: pi.to };
+}
 function pickWords() {
   let list = S.set.words.slice();
   const n = S.settings.size || list.length;
@@ -3148,9 +3258,11 @@ function finish() {
   { const today = stamp(new Date()).slice(0, 10); S.studyDays = S.studyDays || []; if (!S.studyDays.includes(today)) S.studyDays.push(today); if (S.studyDays.length > 800) S.studyDays = S.studyDays.slice(-800); }
   save();
   const wr0 = [...new Set(Q.wrongs)];
+  let prog = null;
+  if (Q.plan && ACAD.plan) { ACAD.plan.pos = Q.plan.to; prog = { cls: ACAD.user.cls, name: ACAD.user.name, prog: labelOf(Q.plan.to) }; Q.plan = null; setTimeout(applyPlanSet, 1300); setTimeout(() => toast(prog.prog === "완료" ? "🎉 교재를 모두 끝냈어요!" : "다음 학습은 " + prog.prog + " 부터예요"), 1200); }
   if (ACAD.on && ACAD.user) queueRound({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 8), when: stamp(new Date()), cls: ACAD.user.cls, name: ACAD.user.name,
     set: S.set.key || S.set.name, total: Q.total, right: Q.right, pct: Math.round(acc * 100), stars, pts: Q.pts, combo: Q.bestCombo, wrong: wr0,
-    secs: Math.round((Date.now() - Q.t0) / 1000), xp: S.xp, level: levelName(levelOf(S.xp)), device: deviceKind() });
+    secs: Math.round((Date.now() - Q.t0) / 1000), xp: S.xp, level: levelName(levelOf(S.xp)), device: deviceKind() }, prog);
   sfx("end"); if (stars >= 2) confetti(stars === 3 ? 160 : 80);
   const title = ["다시 해 볼까요?", "좋은 출발이에요!", "잘했어요!", "완벽해요!"][stars];
   const wr = [...new Set(Q.wrongs)];
