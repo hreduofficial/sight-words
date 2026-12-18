@@ -1418,6 +1418,7 @@ body.homev .lvl{flex-wrap:wrap}
 #planBox .chip.lvdone .stamp{font-size:14px;right:14px}
 @media(max-width:480px){#planBox .pl-chips{grid-template-columns:repeat(4,1fr)}#planBox .chip.lvdone{grid-column:span 4}}
 </style>
+<style id="vmic">.micmsg{font-size:clamp(15px,2vw,20px);font-weight:700;line-height:1.5;text-align:center;margin-top:8px}.micmsg small{font-weight:600;color:#666}</style>
 
 <canvas id="fx"></canvas>
 <div class="wrap">
@@ -1492,7 +1493,7 @@ body.homev .lvl{flex-wrap:wrap}
       <div class="card">
         <div class="scene" id="qScene"></div>
         <div class="sentence" id="qSentence"></div>
-        <div class="tools"><button class="btn small" id="sayBtn">🔊 문장 듣기</button><button class="btn small" id="hintBtn">💡 힌트 (-5점)</button></div>
+        <div class="tools"><button class="btn small" id="sayBtn">🔊 문장 듣기</button><button class="btn small" id="hintBtn">💡 힌트 (-5점)</button><button class="btn small" id="micBtn" hidden disabled>🎤 읽어 보기 (+5점)</button></div>
       </div>
       </div>
       <div class="answers" id="qAnswers"></div>
@@ -2897,8 +2898,13 @@ function flush() {
     sendLine();
   }).catch(() => { ACAD.busy = false; ACAD.send = "wait"; sendLine(); });
 }
+function doneInfo() {   // 뱃지·스티커를 모두 모은 날짜 (한 번 정해지면 그대로)
+  const td = stamp(new Date()).slice(0, 10);
+  try { if (!S.doneB && allBadges()) S.doneB = td; if (!S.doneS && RG.every(isDone)) S.doneS = td; } catch (e) {}
+  return (S.doneB || S.doneS) ? { cls: ACAD.user.cls, name: ACAD.user.name, b: S.doneB || "", s: S.doneS || "" } : undefined;
+}
 function queueRound(rec, prog) {
-  ACAD.outbox.push({ results: [rec], state: stateMsg(), tok: ACAD.user && ACAD.user.tok, progress: prog || undefined }); saveOutbox(); flush();
+  ACAD.outbox.push({ results: [rec], state: stateMsg(), tok: ACAD.user && ACAD.user.tok, progress: prog || undefined, done: doneInfo() }); saveOutbox(); flush();
 }
 function loadRoster(cb) {
   apiGet({ action: "roster" }).then(res => { if (res && res.ok) { ACAD.roster = res.roster; LS.set("msw.roster", JSON.stringify(res.roster)); } ACAD.rosterErr = !(res && res.ok); cb && cb(); })
@@ -3123,6 +3129,7 @@ function ask() {
   $("#sayBtn").textContent = it.listen ? "🔊 단어 듣기" : "🔊 문장 듣기";
   $("#hintBtn").disabled = false;
   idleArm(it);
+  micReset();
   const m0 = !it.listen && en.s.match(wordRe(en.w)), cap = m0 && m0.index + m0[1].length === 0 && /^[A-Z]/.test(m0[2]);
   const disp = o => cap ? o.charAt(0).toUpperCase() + o.slice(1) : o;
   $("#qAnswers").innerHTML = it.opts.map((o, k) => `<button class="ans" data-w="${esc(o)}"><span class="k">${k + 1}</span>${esc(disp(o))}</button>`).join("");
@@ -3154,6 +3161,56 @@ function idleArm(it) {
     sfx("hint");
   }, 15000);
 }
+
+/* ---------- read-aloud challenge (browser speech recognition) ---------- */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const MIC_OK = !!SR;
+let micRec = null;
+function micReset() {
+  try { if (micRec) { micRec.onresult = micRec.onerror = micRec.onend = null; micRec.abort(); } } catch (e) {}
+  micRec = null;
+  const b = $("#micBtn"); if (!b) return;
+  b.hidden = !MIC_OK; b.disabled = true; b.textContent = "🎤 읽어 보기 (+5점)";
+}
+function micEnable(it) {
+  const b = $("#micBtn"); if (!b || !MIC_OK || it.listen || !it.e.s) return;
+  b.disabled = false;
+}
+const micWords = t => String(t || "").toLowerCase().replace(/[’']/g, "'").replace(/[^a-z0-9' ]+/g, " ").split(/\s+/).filter(Boolean);
+function micScore(target, heard) {
+  const pool = {}; heard.forEach(w => { pool[w] = (pool[w] || 0) + 1; });
+  const hit = target.map(w => { if (pool[w] > 0) { pool[w]--; return true; } return false; });
+  return { hit, pct: hit.filter(Boolean).length / Math.max(1, target.length) };
+}
+function micStart() {
+  const it = Q && Q.items[Q.i]; if (!it || !it.answered || !MIC_OK) return;
+  it.mic = true; try { speechSynthesis.cancel(); } catch (e) {}
+  const fb = $("#qFeedback"), b = $("#micBtn"); b.disabled = true;
+  const rec = micRec = new SR(); rec.lang = "en-US"; rec.interimResults = false; rec.maxAlternatives = 3; rec.continuous = false;
+  fb.innerHTML = `<div class="micmsg">🎤 듣고 있어요… 문장을 크게 읽어 보세요!<br><small>${esc(it.e.s)}</small></div>`;
+  const showNext = () => { fb.insertAdjacentHTML("beforeend", `<div style="margin-top:8px"><button class="btn small" id="micNext">Next ▶</button></div>`); const n = $("#micNext"); if (n) n.onclick = next; };
+  let got = false;
+  rec.onresult = ev => {
+    got = true;
+    const target = micWords(it.e.s); let best = null;
+    for (const alt of ev.results[0]) { const sc = micScore(target, micWords(alt.transcript)); if (!best || sc.pct > best.pct) best = sc; }
+    const html = it.e.s.split(/\s+/).map(w => { const k = micWords(w)[0]; const i = k ? target.indexOf(k) : -1; return `<span style="color:${k && best.hit[target.indexOf(k)] ? "#12a150" : "#d8322b"};font-weight:800">${esc(w)}</span>`; }).join(" ");
+    const pct = Math.round(best.pct * 100), pass = best.pct >= .8;
+    let msg = pass ? `🎉 잘 읽었어요! (${pct}%)` : `조금만 더! 빨간 단어를 다시 읽어 볼까요? (${pct}%)`;
+    if (pass && !it.micDone) { it.micDone = true; const pts = 5 * boostMul(); S.xp += pts; Q.pts += pts; save(); renderTop(); sfx("ok", 3); msg += ` <b>+${pts}점</b>`; }
+    fb.innerHTML = `<div class="micmsg">${html}<br>${msg}</div>`;
+    if (!pass) { b.disabled = false; b.textContent = "🎤 다시 읽기"; }
+    showNext();
+  };
+  rec.onerror = ev => {
+    got = true;
+    const m = { "not-allowed": "마이크를 허용해 주세요 (주소창 왼쪽 자물쇠 → 마이크 허용)", "service-not-allowed": "마이크를 허용해 주세요", "no-speech": "소리가 안 들렸어요. 다시 해 볼까요?", "audio-capture": "마이크를 찾을 수 없어요" }[ev.error] || "잘 못 들었어요. 다시 해 볼까요?";
+    fb.innerHTML = `<div class="micmsg">${m}</div>`; b.disabled = false; b.textContent = "🎤 다시 읽기"; showNext();
+  };
+  rec.onend = () => { if (!got) { fb.innerHTML = `<div class="micmsg">소리가 안 들렸어요. 다시 해 볼까요?</div>`; b.disabled = false; b.textContent = "🎤 다시 읽기"; showNext(); } };
+  try { rec.start(); } catch (e) { b.disabled = false; }
+}
+$("#micBtn").onclick = micStart;
 function sayCurrent() {
   if (!Q) return; const it = Q.items[Q.i];
   if (it.listen) return speak(it.e.w, .8);
@@ -3209,7 +3266,8 @@ function answer(btn) {
     checkMastery();
     if (levelOf(S.xp) > before) setTimeout(levelUpCelebrate, 400);
     if (S.settings.tts) setTimeout(() => speak(it.listen ? en.w : en.s), 350);
-    setTimeout(() => { if (Q && Q.items[Q.i] === it) next(); }, S.settings.tts ? 2300 : 1300);
+    micEnable(it);
+    setTimeout(() => { if (Q && Q.items[Q.i] === it && !it.mic) next(); }, MIC_OK ? (S.settings.tts ? 5200 : 4200) : (S.settings.tts ? 2300 : 1300));
   } else {
     p.wrong++; p.box = 0; S.streak = 0; Q.combo = 0;
     btn.classList.add("wrong");
