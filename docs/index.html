@@ -1397,6 +1397,18 @@ body.homev .lvl{flex-wrap:wrap}
 #planBox .pl-go{font-size:clamp(20px,3vw,28px);padding:14px 38px;margin-top:10px}
 #planBox .pl-free{margin-top:14px}
 </style>
+<style id="vplan2">
+#planBox .pl-list{max-width:560px;margin:14px auto 0;text-align:left}
+#planBox .pl-list h3{font-size:16px;margin:12px 0 6px;color:#0f6b63}
+#planBox .pl-chips{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+#planBox .chip{position:relative;background:#f1f5f4;border-radius:12px;padding:10px 4px;text-align:center;font-weight:800;font-size:15px;color:#9aa;overflow:hidden}
+#planBox .chip.cur{background:#fff;color:#d81f7d;box-shadow:0 0 0 3px #d81f7d}
+#planBox .chip.done{background:#fff;color:#333;box-shadow:inset 0 0 0 2px #cfeee9}
+#planBox .chip.lvdone{grid-column:span 5;padding:12px 4px;font-size:17px}
+#planBox .stamp{position:absolute;right:4px;top:50%;transform:translateY(-50%) rotate(-14deg);border:2.5px solid #d8322b;color:#d8322b;font-weight:900;font-size:11px;letter-spacing:1px;padding:0 5px;border-radius:5px;background:rgba(255,255,255,.55)}
+#planBox .chip.lvdone .stamp{font-size:14px;right:14px}
+@media(max-width:480px){#planBox .pl-chips{grid-template-columns:repeat(4,1fr)}#planBox .chip.lvdone{grid-column:span 4}}
+</style>
 
 <canvas id="fx"></canvas>
 <div class="wrap">
@@ -2789,16 +2801,26 @@ function renderHome() {
   $("#startBtn").disabled = !cnt;
   typeIn($("#heroBubble"), `<b class="welcome">Welcome</b> 🎉<br>Hi${S.name ? ", <b>" + esc(S.name) + "</b>" : ""}! <span class="nw">Welcome to Sight Words</span> 👋<br>Today, let's do <b class="nw lvtxt"${lvTxt()}>[ ${esc(S.set.key || S.set.name)} · ${cnt} ${S.set.key ? "sentences" : "words"} ]</b>!`);
   const sel = $("#rgSel");
-  if (!sel.options.length) sel.innerHTML = `<option value="ALL">전체 1,023문장</option>` +
+  if (planLocked()) {
+    const cs = curStep(), lvc = RG_LV.filter(levelCleared);
+    sel.innerHTML = `<option value="${cs}">${cs} (지금 진도)</option>` + lvc.map(lv => `<option value="${lv}">${lvLabel(lv)} 전체 · CLEAR</option>`).join("");
+  } else if (!sel.options.length) sel.innerHTML = `<option value="ALL">전체 1,023문장</option>` +
     RG_LV.map(lv => `<optgroup label="${lv.replace("SW", "SW ")}"><option value="${lv}">${lv.replace("SW", "SW ")} 전체</option>${RG_STEPS.filter(x => x.startsWith(lv + "-")).map(x => `<option value="${x}">${x}</option>`).join("")}</optgroup>`).join("");
   sel.value = S.set.key || "";
   const rm = $("#roadmap");
   if (!rm.dataset.built) { rm.dataset.built = 1; rm.innerHTML = RG_LV.map((lv, i) => { const rows = RG.filter(r => r.lv === lv); return `<button data-lv="${lv}" style="background:${LV_COLORS[i % LV_COLORS.length]}">${lvLabel(lv)}<small>${i ? "" : "No."}${rows[0].n}~${rows[rows.length - 1].n}</small></button>`; }).join("")
     + Array.from({ length: Math.max(0, 10 - RG_LV.length) }, (_, k) => { const n = RG_LV.length + k + 1; return `<button class="soon" data-soon="${n}" aria-disabled="true" title="곧 열려요">SW ${n}<small>🔒 준비 중</small></button>`; }).join(""); }
   $$("#roadmap [data-soon]").forEach(b => b.onclick = () => { sfx("denied"); b.classList.remove("nope"); void b.offsetWidth; b.classList.add("nope"); toast(`🔒 SW ${b.dataset.soon}은 아직 준비 중이에요`); });
+  if (planLocked()) $$("#roadmap [data-lv]").forEach(b => { const lv = b.dataset.lv, ok = levelCleared(lv) || lv === curStep().split("-")[0]; b.classList.toggle("lockbtn", !ok); b.title = levelCleared(lv) ? "CLEAR! 전체 세트 복습" : ok ? "" : "아직 열리지 않았어요"; b.style.opacity = ok ? "" : ".45"; });
   $$("#roadmap [data-lv]").forEach(b => b.setAttribute("aria-pressed", String(S.set.key === b.dataset.lv || (S.set.key || "").startsWith(b.dataset.lv + "-"))));
 }
-function loadRG(key) { if (!key) return; S.set = rgSet(key); save(); rebuildPool(); renderHome(); renderTop(); toast(`📚 ${S.set.name} · ${S.set.words.length}문장`); }
+function loadRG(key) {
+  if (!key) return;
+  if (planLocked()) {
+    if (RG_LV.includes(key) && !levelCleared(key) && key === curStep().split("-")[0]) key = curStep();   // 지금 레벨 버튼 = 지금 진도
+    if (!allowedKey(key)) { sfx("denied"); toast("🔒 아직 열리지 않았거나 이미 끝낸 세트예요"); renderHome(); return; }
+  }
+  S.set = rgSet(key); save(); rebuildPool(); renderHome(); renderTop(); toast(`📚 ${S.set.name} · ${S.set.words.length}문장`); }
 $("#rgSel").onchange = e => loadRG(e.target.value);
 $("#roadmap").onclick = e => { const b = e.target.closest("[data-lv]"); if (b) loadRG(b.dataset.lv); };
 $("#stuName").oninput = e => { S.name = e.target.value.trim(); save(); renderTop(); };
@@ -2895,14 +2917,14 @@ function login(cls, name, tok, remoteState) {
   let local = load();
   if (!local && ACAD.on) { try { const ks = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i), p = String(k).split("|"); if (p.length === 3 && p[0] === KEY && p[2] === name && p[1] && p[1] !== cls) ks.push(k); } if (ks.length === 1) { local = JSON.parse(localStorage.getItem(ks[0]) || "null"); localStorage.removeItem(ks[0]); } } catch (e) {} }
   if (!local && !cls) { try { const old = JSON.parse(LS.get(KEY) || "null"); if (old && !old.migrated && (!old.name || nkey(old.name) === nkey(name))) { local = old; old.migrated = 1; LS.set(KEY, JSON.stringify(old)); } } catch (e) {} }
-  S = normState(local); S.name = name; applyPlanSet(); save();
+  S = normState(local); S.name = name; applyPlanSet(true); save();
   try { localStorage.removeItem("msw.recent"); } catch (e) {}
   rebuildPool(); applyAudio(); sfx("start");
   show(ACAD.on && ACAD.plan ? "plan" : "home");
   if (ACAD.on && remoteState) {
     const remote = unpackState(remoteState);
     if ((remote.ts || 0) > (S.ts || 0)) {
-      S = normState(remote); S.name = name; applyPlanSet(); save(); rebuildPool();
+      S = normState(remote); S.name = name; applyPlanSet(true); save(); rebuildPool();
       if (!Q) { if (!$("#v-plan").hidden) renderPlan(); else show($("#v-stickers").hidden ? "home" : "stickers"); } else renderTop();
       toast("☁️ 다른 기기에서 공부한 기록을 불러왔어요");
     }
@@ -2941,10 +2963,16 @@ function amountOf(pl) {
   const age = parseInt(pl.age, 10);
   return age >= 1 && age <= 8 ? 10 : 20;
 }
-function applyPlanSet() {   // 교재 단계: 처음엔 SW1-1, 시트 진도설정이 바뀌면 그 단계로
+const STEP_END = {}; RG.forEach((r, i) => { STEP_END[r.step] = i + 1; });
+const stepCleared = st => !!ACAD.plan && ACAD.plan.pos >= STEP_END[st];
+const levelCleared = lv => RG_STEPS.filter(x => x.startsWith(lv + "-")).every(stepCleared);
+const planLocked = () => ACAD.on && !!ACAD.plan;
+function curStep() { return RG[Math.min(ACAD.plan.pos, RG.length - 1)].step; }
+function allowedKey(k) { return !planLocked() || k === curStep() || (RG_LV.includes(k) && levelCleared(k)); }
+function applyPlanSet(force) {   // 교재 단계: 처음엔 SW1-1, 시트 진도설정이 바뀌면 그 단계로. 끝낸 작은 세트는 다시 열리지 않아요.
   if (!ACAD.on || !ACAD.plan || !RG.length) return;
-  const st = RG[Math.min(ACAD.plan.pos, RG.length - 1)].step;
-  if (!S.set || S.set.key !== st) { S.set = rgSet(st); save(); }
+  const st = curStep();
+  if (!S.set || (force ? S.set.key !== st : !allowedKey(S.set.key))) { S.set = rgSet(st); save(); }
 }
 function planInfo() {
   const pl = ACAD.plan || { pos: 0, amt: "", age: "" };
@@ -2954,7 +2982,7 @@ function planInfo() {
 function renderPlan() {
   const box = $("#planBox"); if (!box) return;
   const pi = planInfo(), nick = ACAD.user ? ACAD.user.name : "";
-  const haru = `<i class="haru-anim pl-haru" role="img" aria-label="하루" style="display:block;aspect-ratio:1/1.2;background-image:url(${HARU_WAVE_ANIM})"></i>`;
+  const haru = `<img class="pl-haru" alt="하루" src="${HARU.wave}">`;
   if (pi.n <= 0) {
     box.innerHTML = `${haru}<div class="pl-h">${esc(nick)}, 교재를 모두 끝냈어요! 🎉</div><div class="pl-sub">선생님께 다음 진도를 물어봐요.</div><button class="btn pl-free" id="plFree">자유롭게 공부하기 ▶</button>`;
   } else {
@@ -2965,6 +2993,11 @@ function renderPlan() {
       <button class="btn primary pl-go" id="plGo">▶ 오늘의 학습 시작</button>
       <div class="pl-free"><button class="btn small" id="plFree">자유롭게 공부하기</button></div>`;
   }
+  const lvs = RG_LV.filter(levelCleared), cur = RG[Math.min(ACAD.plan ? ACAD.plan.pos : 0, RG.length - 1)];
+  let lh = lvs.map(lv => `<div class="chip lvdone done">${lvLabel(lv)} 전체<span class="stamp">CLEAR</span></div>`).join("");
+  const curLv = RG_LV.find(lv => !levelCleared(lv));
+  if (curLv) lh += RG_STEPS.filter(x => x.startsWith(curLv + "-")).map(x => `<div class="chip ${stepCleared(x) ? "done" : x === cur.step && pi.n > 0 ? "cur" : ""}">${x}${stepCleared(x) ? '<span class="stamp">CLEAR</span>' : ""}</div>`).join("");
+  box.insertAdjacentHTML("beforeend", `<div class="pl-list"><h3>🏅 나의 진도</h3><div class="pl-chips">${lh}</div></div>`);
   const go = $("#plGo"); if (go) go.onclick = () => { sfx("start"); startPlan(); };
   $("#plFree").onclick = () => show("home");
 }
@@ -3170,7 +3203,7 @@ function finish() {
   save();
   const wr0 = [...new Set(Q.wrongs)];
   let prog = null;
-  if (Q.plan && ACAD.plan) { ACAD.plan.pos = Q.plan.to; prog = { cls: ACAD.user.cls, name: ACAD.user.name, prog: labelOf(Q.plan.to) }; Q.plan = null; setTimeout(() => toast(prog.prog === "완료" ? "🎉 교재를 모두 끝냈어요!" : "다음 학습은 " + prog.prog + " 부터예요"), 1200); }
+  if (Q.plan && ACAD.plan) { ACAD.plan.pos = Q.plan.to; prog = { cls: ACAD.user.cls, name: ACAD.user.name, prog: labelOf(Q.plan.to) }; Q.plan = null; setTimeout(applyPlanSet, 1300); setTimeout(() => toast(prog.prog === "완료" ? "🎉 교재를 모두 끝냈어요!" : "다음 학습은 " + prog.prog + " 부터예요"), 1200); }
   if (ACAD.on && ACAD.user) queueRound({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 8), when: stamp(new Date()), cls: ACAD.user.cls, name: ACAD.user.name,
     set: S.set.key || S.set.name, total: Q.total, right: Q.right, pct: Math.round(acc * 100), stars, pts: Q.pts, combo: Q.bestCombo, wrong: wr0,
     secs: Math.round((Date.now() - Q.t0) / 1000), xp: S.xp, level: levelName(levelOf(S.xp)), device: deviceKind() }, prog);
