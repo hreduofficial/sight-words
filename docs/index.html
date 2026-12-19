@@ -1430,6 +1430,16 @@ body.planv #homeTopBtn{display:none!important}
 #lesson .ls-bar{flex:1;height:12px;border-radius:9px;background:#d9e6f2;overflow:hidden}
 #lesson .ls-bar i{display:block;height:100%;background:var(--pink);border-radius:9px;transition:width .4s}
 #lesson .ls-x{border:0;background:#fff;border-radius:50%;width:38px;height:38px;font-size:18px;box-shadow:0 2px 0 #c9d6e3;cursor:pointer}
+#fsBtn{position:fixed;right:12px;bottom:12px;z-index:9500;border:0;border-radius:999px;background:#1d3b5c;color:#fff;font-weight:800;font-size:15px;padding:9px 16px;box-shadow:0 3px 0 #0e2236;cursor:pointer;opacity:.92}
+#fsBtn[hidden]{display:none}
+#lesson .ls-prog{width:100%;max-width:760px;text-align:center;font-size:16px;font-weight:700;color:#456;margin-bottom:6px;line-height:1.5}
+#lesson .ls-prog b{color:var(--pink)}
+#lesson .ls-list{width:100%;max-width:760px;display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-bottom:10px}
+#lesson .ls-chip{background:#fff;border:2px solid #d9e6f2;border-radius:12px;padding:4px 10px;text-align:center;line-height:1.2}
+#lesson .ls-chip b{display:block;font-size:17px;color:#1d3b5c}
+#lesson .ls-chip small{font-size:12px;color:#789;font-weight:700}
+#lesson .ls-chip.done{background:#eaf9ee;border-color:#8fd3a4}
+#lesson .ls-chip.cur{border-color:var(--pink);box-shadow:0 0 0 3px #fbd0e4}
 #lesson .ls-card{width:100%;max-width:760px;background:#fff;border-radius:22px;box-shadow:0 8px 0 #d3dde8;padding:14px;text-align:center}
 #lesson .ls-pic{border-radius:16px;overflow:hidden;max-height:44vh}
 #lesson .ls-pic .scene{max-height:44vh;margin:0 auto}
@@ -1530,6 +1540,7 @@ html body #rgSel{max-width:340px!important;min-width:12em}
   <!-- LOGIN (academy mode) -->
   <section id="v-login" hidden><div class="panel" id="loginBox"></div></section>
   <div id="lesson" hidden></div>
+  <button id="fsBtn" hidden title="전체화면">⛶ 전체화면</button>
   <section id="v-plan" hidden><div class="panel" id="planBox"></div></section>
 
   <!-- HOME -->
@@ -3162,17 +3173,26 @@ function lessonEnd(toQuiz) {
 }
 function lessonStart() {
   const pi = planInfo(); if (pi.n <= 0) return;
-  LSN = { rows: RG.slice(pi.from, pi.to), i: 0, tok: 0 };
+  LSN = { rows: RG.slice(pi.from, pi.to), i: 0, tok: 0, from: pi.from }; LSN.sc = LSN.rows.map(() => ({ w: null, s: null }));
   $("#lesson").hidden = false; lessonItem();
 }
 function lessonItem() {
   const L = LSN, r = L.rows[L.i], k = KO[r.n] || {}, tok = ++L.tok, en = { w: norm(r.w), s: r.s, e: r.e, n: r.n };
   const sentHL = esc(r.s).replace(new RegExp("(^|[^A-Za-z])(" + r.w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + ")(?![A-Za-z])", "i"), "$1<b>$2</b>");
   $("#lesson").innerHTML = `<div class="ls-top"><div class="ls-bar"><i style="width:${L.i / L.rows.length * 100}%"></i></div><b>${L.i + 1}/${L.rows.length}</b><button class="ls-x" id="lsX" title="나가기">✕</button></div>
+    <div class="ls-prog" id="lsP"></div><div class="ls-list" id="lsL"></div>
     <div class="ls-card"><div class="ls-pic"><div class="scene">${sceneHTML(en)}</div></div>
     <div class="ls-word" id="lsW">${esc(r.w)}</div><div class="ls-ko" id="lsK"></div>
     <div class="ls-sen" id="lsS" hidden>${sentHL}</div><div class="ls-ko" id="lsT" hidden></div>
     <div class="ls-msg" id="lsM"></div><div class="ls-btns" id="lsB"></div></div>`;
+  const sc = v => v == null ? "–" : v + "%";
+  function lsList() {
+    const a = L.rows[0], b = L.rows[L.rows.length - 1], tot = RG.length;
+    $("#lsP").innerHTML = `오늘 진도 <b>${a.step === b.step ? a.step : a.step + "~" + b.step}</b> · No.${a.n}~${b.n} · 지금 <b>${L.i + 1}/${L.rows.length}번째</b><br>교재 전체 <b>${a.n - 1 + L.i + 1}</b> / ${tot} (${Math.round((a.n - 1 + L.i + 1) / tot * 1000) / 10}%)`;
+    $("#lsL").innerHTML = L.rows.map((x, j) => { const s = L.sc[j]; return `<div class="ls-chip ${j < L.i ? "done" : j === L.i ? "cur" : ""}"><b>${esc(x.w)}</b><small>${j <= L.i ? `단어 ${sc(s.w)} · 문장 ${sc(s.s)}` : "대기"}</small></div>`; }).join("");
+    const c = $("#lsL .cur"); if (c && c.scrollIntoView) c.scrollIntoView({ block: "nearest", inline: "center" });
+  }
+  lsList();
   $("#lsX").onclick = () => { lessonEnd(false); };
   const alive = () => LSN && LSN.tok === tok, wait = ms => new Promise(res => setTimeout(res, ms));
   const msg = h => { $("#lsM").innerHTML = h; };
@@ -3182,18 +3202,18 @@ function lessonItem() {
   const scoreOf = (tw, heard) => { const pool = heard.slice(); const hit = tw.map(w => { const k = pool.findIndex(h => near(w, h)); if (k >= 0) { pool.splice(k, 1); return true; } return false; }); return hit.filter(Boolean).length / Math.max(1, tw.length); };
   const mic = (target, label) => new Promise(res => {
     $("#lsB").innerHTML = "";
-    if (!MIC_OK) { msg("이 브라우저는 음성 인식이 안 돼요. 소리 내어 따라 읽어 봐요!"); btn("Next ▶", () => res(), "primary"); return; }
+    if (!MIC_OK) { msg("이 브라우저는 음성 인식이 안 돼요. 소리 내어 따라 읽어 봐요!"); btn("Next ▶", () => res(null), "primary"); return; }
     try { speechSynthesis.cancel(); AUDIO.stopVoice(); } catch (e) {}
     AUDIO.hush(true);
     const tw = micWords(target); let rec = null, done = false, best = 0, timer = 0;
     const fin = () => { done = true; clearTimeout(timer); AUDIO.hush(false); };
     let rp = null;
-    const skip = btn("Skip ▶", () => { fin(); try { rec.abort(); } catch (e) {} res(); });
-    const again = h => { fin(); skip.remove(); if (rp) rp.remove(); msg(h); btn("🎤 Try again", () => mic(target, label).then(res)); btn("Next ▶", () => res(), "primary"); };
+    const skip = btn("Skip ▶", () => { fin(); try { rec.abort(); } catch (e) {} res(null); });
+    const again = h => { fin(); skip.remove(); if (rp) rp.remove(); msg(h); btn("🎤 Try again", () => mic(target, label).then(res)); btn("Next ▶", () => res(Math.round(best * 100)), "primary"); };
     const judge = () => {
       if (done) return; fin(); try { rec.abort(); } catch (e) {}
       const pct = Math.round(best * 100);
-      if (best >= .5) { sfx("ok", 3); skip.remove(); if (rp) rp.remove(); msg(`🎉 잘 읽었어요! (${pct}%)`); btn("Next ▶", () => res(), "primary"); }
+      if (best >= .5) { sfx("ok", 3); skip.remove(); if (rp) rp.remove(); msg(`🎉 잘 읽었어요! (${pct}%)`); btn("Next ▶", () => res(pct), "primary"); }
       else again(pct > 0 ? `조금만 더! 다시 읽어 볼까요? (${pct}%)` : "소리가 안 들렸어요. 마이크를 확인하고 다시 해 볼까요?");
     };
     const startRec = () => {
@@ -3218,13 +3238,23 @@ function lessonItem() {
     msg("👀 그림을 보고 들어 봐요!"); await wait(600); if (!alive()) return;
     speak(r.w, .8); await wait(1900); if (!alive()) return;
     $("#lsK").textContent = "뜻: " + (k.m || ""); msg(""); await wait(1900); if (!alive()) return;
-    await mic(r.w, "단어를"); if (!alive()) return; $("#lsB").innerHTML = "";
+    L.sc[L.i].w = await mic(r.w, "단어를"); if (!alive()) return; lsList(); $("#lsB").innerHTML = "";
     $("#lsS").hidden = false; $("#lsT").hidden = false; $("#lsT").textContent = k.s || ""; msg("📖 문장을 들어 봐요!"); speak(r.s); await wait(dur(r.s, 1200) + 500); if (!alive()) return; msg("");
-    await mic(r.s, "문장을"); if (!alive()) return; $("#lsB").innerHTML = "";
+    L.sc[L.i].s = await mic(r.s, "문장을"); if (!alive()) return; lsList(); $("#lsB").innerHTML = "";
     if (++L.i >= L.rows.length) { msg("🎉 오늘의 학습 끝! 이제 퀴즈로 확인해요."); btn("퀴즈 시작 ▶", () => lessonEnd(true), "primary"); }
     else lessonItem();
   })();
 }
+
+/* ---------- fullscreen toggle (lesson, quiz and games) ---------- */
+(function () {
+  const b = $("#fsBtn"), de = document.documentElement;
+  const isFs = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+  const sync = () => { b.hidden = !(!$("#lesson").hidden || document.body.classList.contains("focus")) || !(de.requestFullscreen || de.webkitRequestFullscreen); b.textContent = isFs() ? "✕ 전체화면 끄기" : "⛶ 전체화면"; };
+  b.onclick = () => { try { if (isFs()) (document.exitFullscreen || document.webkitExitFullscreen).call(document); else (de.requestFullscreen || de.webkitRequestFullscreen).call(de); } catch (e) {} };
+  document.addEventListener("fullscreenchange", sync); document.addEventListener("webkitfullscreenchange", sync);
+  setInterval(sync, 400); sync();
+})();
 function startPlan() {
   const pi = planInfo(); if (pi.n <= 0) return;
   const rows = RG.slice(pi.from, pi.to), a = rows[0], b = rows[rows.length - 1];
