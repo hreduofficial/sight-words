@@ -1466,6 +1466,8 @@ html body #gStage.g-bridge .bridge>.row .btn{font-size:clamp(20px,2.2vw,28px);pa
 #bigPop .bp-line{font-size:clamp(26px,4vw,44px);font-weight:800;color:var(--ink);margin:10px 0 4px}
 #bigPop .bp-word{font-size:clamp(48px,8vw,96px);font-weight:900;color:var(--pink);font-family:var(--f-read);line-height:1.15;word-break:break-word}
 @keyframes bpIn{from{opacity:0}to{opacity:1}}@keyframes bpPop{from{transform:scale(.6)}to{transform:scale(1)}}
+body.planv .brand,body.planv .lvl,body.planv .tabs{display:none!important}
+body.planv .top{justify-content:flex-end;border-bottom:0;padding-bottom:0}
 </style>
 
 <canvas id="fx"></canvas>
@@ -2869,6 +2871,7 @@ function show(v) {
   ["home", "quiz", "result", "words", "stickers", "login", "games", "play", "plan"].forEach(x => $("#v-" + x).hidden = x !== v);
   document.body.classList.toggle("in-login", v === "login");
   document.body.classList.toggle("focus", v === "quiz" || v === "play");
+  document.body.classList.toggle("planv", v === "plan");
   document.body.classList.toggle("homev", v === "home" || v === "games" || v === "stickers" || v === "result");   // study/game: hide the big title + tabs so it fits one screen
   if (v === "login") { $("#who").textContent = "닉네임을 쓰고 들어가요"; $("#switchBtn").hidden = true; $("#homeTopBtn").hidden = true; renderLogin(); AUDIO.play("login"); scrollTo({ top: 0 }); return; }
   $$(".tab").forEach(t => t.setAttribute("aria-selected", String(t.dataset.v === v || (v === "quiz" || v === "result") && t.dataset.v === "home" || v === "play" && t.dataset.v === "games")));
