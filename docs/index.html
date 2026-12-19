@@ -2907,7 +2907,10 @@ function renderHome() {
   const cnt = S.set.words.length, ear = S.set.words.filter(e => !hasWord(e)).length;
   $("#hSetInfo").textContent = `${cnt}${S.set.key ? "문장" : "단어"} · 마스터 ${masteredCount()}${ear ? ` · 듣기 문제 ${ear}` : ""}`;
   $("#stuName").value = S.name || ""; $("#stuName").closest(".row").hidden = true;
-  $$("#sizeSeg button").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.n === S.settings.size)));
+  const sizeLocked = !!(ACAD.on && ACAD.plan && !S.freeOpen);
+  if (sizeLocked && S.settings.size !== 10) S.settings.size = 10;
+  $$("#sizeSeg button").forEach(b => { b.setAttribute("aria-pressed", String(+b.dataset.n === S.settings.size)); b.disabled = sizeLocked && +b.dataset.n !== 10; });
+  $("#sizeSeg").title = sizeLocked ? "오늘의 학습 10문제를 모두 끝내면 문제 수를 고를 수 있어요" : "";
   $$("#modeSeg button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.m === S.settings.mode)));
   $("#optSound").checked = S.settings.sound; $("#optTts").checked = S.settings.tts;
   const ex = S.set.words.find(hasWord) || makeEntry("look");
@@ -2938,7 +2941,7 @@ function loadRG(key) {
 $("#rgSel").onchange = e => loadRG(e.target.value);
 $("#roadmap").onclick = e => { const b = e.target.closest("[data-lv]"); if (b) loadRG(b.dataset.lv); };
 $("#stuName").oninput = e => { S.name = e.target.value.trim(); save(); renderTop(); };
-$("#sizeSeg").onclick = e => { const b = e.target.closest("button"); if (!b) return; S.settings.size = +b.dataset.n; save(); renderHome(); };
+$("#sizeSeg").onclick = e => { const b = e.target.closest("button"); if (!b || b.disabled) return; S.settings.size = +b.dataset.n; save(); renderHome(); };
 $("#modeSeg").onclick = e => { const b = e.target.closest("button"); if (!b) return; S.settings.mode = b.dataset.m; save(); renderHome(); };
 $("#optSound").onchange = e => { S.settings.sound = e.target.checked; save(); applyAudio(); };
 $("#optTts").onchange = e => { S.settings.tts = e.target.checked; save(); };
@@ -3073,6 +3076,8 @@ function labelOf(pos) {
   return off === 0 ? st : off === 10 ? st + " 뒤" : st + " +" + off;
 }
 function amountOf(pl) {
+  return 10;   // today's study is always 10 questions (fixed)
+  // eslint-disable-next-line no-unreachable
   const t = String(pl.amt || "").replace(/\s+/g, "");
   if (t) {
     if (/반/.test(t)) return 10;
@@ -3123,6 +3128,7 @@ function startPlan() {
   const pi = planInfo(); if (pi.n <= 0) return;
   const rows = RG.slice(pi.from, pi.to), a = rows[0], b = rows[rows.length - 1];
   S.set = { name: `ReengKi GO ${a.step === b.step ? a.step : a.step + "~" + b.step} (No.${a.n}~${b.n})`, key: a.step, words: rows.map(r => ({ w: norm(r.w), s: r.s, e: r.e, src: "rg", n: r.n })) };
+  S.freeOpen = false;   // question count is locked to 10 again for the new lesson
   const keep = { size: S.settings.size, mode: S.settings.mode };
   S.settings.size = rows.length; S.settings.mode = "random";
   start();
@@ -3400,7 +3406,7 @@ function finish() {
   save();
   const wr0 = [...new Set(Q.wrongs)];
   let prog = null;
-  if (Q.plan && ACAD.plan) { ACAD.plan.pos = Q.plan.to; prog = { cls: ACAD.user.cls, name: ACAD.user.name, prog: labelOf(Q.plan.to) }; Q.plan = null; setTimeout(applyPlanSet, 1300); setTimeout(() => toast(prog.prog === "완료" ? "🎉 교재를 모두 끝냈어요!" : "다음 학습은 " + prog.prog + " 부터예요"), 1200); }
+  if (Q.plan && ACAD.plan) { S.freeOpen = true; save(); ACAD.plan.pos = Q.plan.to; prog = { cls: ACAD.user.cls, name: ACAD.user.name, prog: labelOf(Q.plan.to) }; Q.plan = null; setTimeout(applyPlanSet, 1300); setTimeout(() => toast(prog.prog === "완료" ? "🎉 교재를 모두 끝냈어요!" : "다음 학습은 " + prog.prog + " 부터예요"), 1200); }
   if (ACAD.on && ACAD.user) queueRound({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 8), when: stamp(new Date()), cls: ACAD.user.cls, name: ACAD.user.name,
     set: S.set.key || S.set.name, total: Q.total, right: Q.right, pct: Math.round(acc * 100), stars, pts: Q.pts, combo: Q.bestCombo, wrong: wr0,
     secs: Math.round((Date.now() - Q.t0) / 1000), xp: S.xp, level: levelName(levelOf(S.xp)), device: deviceKind() }, prog);
