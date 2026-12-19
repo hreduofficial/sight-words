@@ -1808,7 +1808,9 @@ const AUDIO = (function () {
   function play(name) {
     st.want = name;
     if (!st.unlocked || !init() || !st.music) return;
-    if (name === "login" || name === "plan") { if (st.track === name && lf && !lf.paused) return; stop(); st.track = name; if (!lfs[name]) { lfs[name] = new Audio(name === "login" ? LOGIN_BGM : PLAN_BGM); lfs[name].loop = true; lfs[name].volume = .55; } lf = lfs[name]; lf.play().catch(() => {}); return; }
+    if (name === "login" || name === "plan") { if (st.track === name && lf && !lf.paused) return; stop(); st.track = name; if (!lfs[name]) { lfs[name] = new Audio(name === "login" ? LOGIN_BGM : PLAN_BGM); lfs[name].loop = true; lfs[name].volume = .55; } lf = lfs[name]; const me = lf;
+      if (name === "plan") { me.volume = 0; clearTimeout(me._d); me._d = setTimeout(() => { if (st.track !== "plan") return; me.currentTime = 0; me.play().catch(() => {}); let v = 0; const iv = setInterval(() => { v += .05; me.volume = Math.min(.55, v); if (v >= .55 || st.track !== "plan") clearInterval(iv); }, 120); }, 6200); return; }
+      me.volume = .55; me.play().catch(() => {}); return; }
     if (st.track === name && timer) return;
     stop();
     st.track = name; cur = TRACKS[name]; if (!cur) return;
@@ -1817,7 +1819,7 @@ const AUDIO = (function () {
     musicBus.gain.setValueAtTime(0.0001, ac.currentTime); musicBus.gain.linearRampToValueAtTime((name === "quiz" || name === "play" || /^g_/.test(name)) ? .34 : .44, ac.currentTime + .6);
     timer = setInterval(tick, 25); tick();
   }
-  function stop() { if (lf) lf.pause(); if (timer) clearInterval(timer); timer = null; cur = null; st.track = null; }
+  function stop() { if (lf) { lf.pause(); clearTimeout(lf._d); } if (timer) clearInterval(timer); timer = null; cur = null; st.track = null; }
   function unlock() {
     if (st.unlocked) return; st.unlocked = true;
     if (init()) { ac.resume && ac.resume(); if (st.want) play(st.want); }
