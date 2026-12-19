@@ -1422,6 +1422,13 @@ body.homev .lvl{flex-wrap:wrap}
 @media(max-width:480px){#planBox .pl-chips{grid-template-columns:repeat(4,1fr)}#planBox .chip.lvdone{grid-column:span 4}}
 </style>
 <style id="vmic">.micmsg{font-size:clamp(15px,2vw,20px);font-weight:700;line-height:1.5;text-align:center;margin-top:8px}.micmsg small{font-weight:600;color:#666}</style>
+<style id="vfill">
+@media (min-width:900px) and (orientation:landscape){
+  body.in-login:not(.fitmeasure) .sheet,body.planv:not(.fitmeasure) .sheet{min-height:calc(var(--fitvh,100vh) - 30px);display:flex;flex-direction:column;box-sizing:border-box}
+  body.in-login:not(.fitmeasure) #v-login,body.planv:not(.fitmeasure) #v-plan{flex:1;display:flex;flex-direction:column}
+  body.in-login:not(.fitmeasure) #v-login>.panel,body.planv:not(.fitmeasure) #v-plan>.panel{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center}
+}
+</style>
 <style id="vlesson">
 body.planv #homeTopBtn{display:none!important}
 #lesson{position:fixed;inset:0;z-index:9000;background:linear-gradient(180deg,#e8f6ff,#fff8e6);display:flex;flex-direction:column;align-items:center;overflow:auto;padding:14px 14px 20px}
@@ -1821,15 +1828,15 @@ const AUDIO = (function () {
   function play(name) {
     st.want = name;
     if (!st.unlocked || !init() || !st.music) return;
-    if (name === "login" || name === "plan" || name === "lesson") { if (st.track === name && lf && !lf.paused) return; stop(); st.track = name; if (!lfs[name]) { lfs[name] = new Audio(name === "login" ? LOGIN_BGM : name === "lesson" ? LESSON_BGM : PLAN_BGM); lfs[name].loop = true; lfs[name].volume = name === "lesson" ? .05 : .55; } lf = lfs[name]; const me = lf;
-      if (name === "plan") { me.volume = 0; clearTimeout(me._d); me._d = setTimeout(() => { if (st.track !== "plan") return; me.currentTime = 0; me.play().catch(() => {}); let v = 0; const iv = setInterval(() => { v += .05; me.volume = Math.min(.55, v); if (v >= .55 || st.track !== "plan") clearInterval(iv); }, 120); }, 6200); return; }
-      me.volume = name === "lesson" ? .05 : .55; me.play().catch(() => {}); return; }
+    if (name === "login" || name === "plan" || name === "lesson") { if (st.track === name && lf && !lf.paused) return; stop(); st.track = name; if (!lfs[name]) { lfs[name] = new Audio(name === "login" ? LOGIN_BGM : name === "lesson" ? LESSON_BGM : PLAN_BGM); lfs[name].loop = true; lfs[name].volume = name === "lesson" ? .045 : .495; } lf = lfs[name]; const me = lf;
+      if (name === "plan") { me.volume = 0; clearTimeout(me._d); me._d = setTimeout(() => { if (st.track !== "plan") return; me.currentTime = 0; me.play().catch(() => {}); let v = 0; const iv = setInterval(() => { v += .05; me.volume = Math.min(.495, v); if (v >= .495 || st.track !== "plan") clearInterval(iv); }, 120); }, 6200); return; }
+      me.volume = name === "lesson" ? .045 : .495; me.play().catch(() => {}); return; }
     if (st.track === name && timer) return;
     stop();
     st.track = name; cur = TRACKS[name]; if (!cur) return;
     step = 0; nextT = ac.currentTime + .08;
     musicBus.gain.cancelScheduledValues(ac.currentTime);
-    musicBus.gain.setValueAtTime(0.0001, ac.currentTime); musicBus.gain.linearRampToValueAtTime((name === "quiz" || name === "play" || /^g_/.test(name)) ? .34 : .44, ac.currentTime + .6);
+    musicBus.gain.setValueAtTime(0.0001, ac.currentTime); musicBus.gain.linearRampToValueAtTime((name === "quiz" || name === "play" || /^g_/.test(name)) ? .306 : .396, ac.currentTime + .6);
     timer = setInterval(tick, 25); tick();
   }
   function stop() { if (lf) { lf.pause(); clearTimeout(lf._d); } if (timer) clearInterval(timer); timer = null; cur = null; st.track = null; }
@@ -1839,7 +1846,7 @@ const AUDIO = (function () {
   }
   function duck(on) {
     if (!ac || !cur) return;
-    const base = (st.track === "quiz" || st.track === "play" || /^g_/.test(st.track || "")) ? .34 : .44;
+    const base = (st.track === "quiz" || st.track === "play" || /^g_/.test(st.track || "")) ? .306 : .396;
     musicBus.gain.cancelScheduledValues(ac.currentTime);
     musicBus.gain.setTargetAtTime(on ? base * .25 : base, ac.currentTime, .12);
   }
@@ -4516,7 +4523,7 @@ function renderBrand() {
   const t0 = performance.now(); let last = t0;
   /* intro song (WebAudio): original with lyrics 0-8s, then a lyric-free instrumental that loops (8.4s-56s) until Start */
   const LS = 8.4, LE = 56;
-  const songVol = f => Math.max(0, Math.min(1, (S.settings.vol === undefined ? .7 : S.settings.vol) * 1.2)) * f;
+  const songVol = f => Math.max(0, Math.min(1, (S.settings.vol === undefined ? .7 : S.settings.vol) * 1.08)) * f;
   let halved = false, started = false, ac = null, gain = null, src = null, buf = null;
   const song = {};
   const posNow = () => { const e = (performance.now() - t0) / 1000; return e < LE ? e : LS + ((e - LS) % (LE - LS)); };
@@ -4573,18 +4580,20 @@ function renderBrand() {
     // dust + wind kicked up under Haru's running feet
     dx.setTransform(dpr, 0, 0, dpr, 0, 0); dx.clearRect(0, 0, W, H);
     if (t >= T.hero && t < T.flyEnd + 200) {
-      const r = hero.getBoundingClientRect(), ir = iv.getBoundingClientRect(), fx = r.left - ir.left + r.width / 2, fy = r.bottom - ir.top - r.height * .06, k = Math.max(.15, Math.min(1.4, r.height / (H * .6)));
-      const n = t < T.fly ? 3 : 2;
+      const r = hero.getBoundingClientRect(), ir = iv.getBoundingClientRect(), fx = r.left - ir.left + r.width / 2, fy = r.bottom - ir.top + r.height * .035, k = Math.max(.15, Math.min(1.4, r.height / (H * .6)));
+      // soft ground shadow under the feet
+      { const sw = r.width * .34, sg = dx.createRadialGradient(fx, fy + 6 * k, 0, fx, fy + 6 * k, sw); sg.addColorStop(0, "rgba(0,0,0,.38)"); sg.addColorStop(1, "rgba(0,0,0,0)"); dx.save(); dx.translate(0, 0); dx.fillStyle = sg; dx.beginPath(); dx.ellipse(fx, fy + 6 * k, sw, sw * .22, 0, 0, 6.2832); dx.fill(); dx.restore(); }
+      const n = t < T.fly ? 4 : 3;
       for (let i = 0; i < n; i++) {
         const dir = Math.random() < .5 ? -1 : 1;
-        DU.push({ k: 0, x: fx + (Math.random() - .5) * r.width * .4, y: fy + (Math.random() - .5) * 8 * k, vx: dir * (60 + Math.random() * 160) * k, vy: -(10 + Math.random() * 40) * k, r: (10 + Math.random() * 16) * k, life: .55 + Math.random() * .5, a: 0, wind: Math.random() < .35, s: k });
+        DU.push({ k: 0, x: fx + (Math.random() - .5) * r.width * .36, y: fy + (Math.random() - .3) * 10 * k, vx: dir * (90 + Math.random() * 220) * k, vy: -(4 + Math.random() * 22) * k, r: (10 + Math.random() * 16) * k, life: .55 + Math.random() * .5, a: 0, wind: Math.random() < .35, s: k });
       }
     }
     for (let i = DU.length - 1; i >= 0; i--) {
       const p = DU[i]; p.k += dt / p.life; if (p.k >= 1) { DU.splice(i, 1); continue; }
       p.x += p.vx * dt; p.y += p.vy * dt; const al = (1 - p.k);
       if (p.wind) { dx.strokeStyle = `rgba(255,255,255,${al * .55})`; dx.lineWidth = Math.max(1, 2.4 * p.s); dx.beginPath(); dx.moveTo(p.x, p.y); dx.lineTo(p.x - Math.sign(p.vx) * (40 + 90 * p.s) * (1 - p.k * .3), p.y); dx.stroke(); }
-      else { const rr = p.r * (1 + p.k * 2.6); const g = dx.createRadialGradient(p.x, p.y, 0, p.x, p.y, rr); g.addColorStop(0, `rgba(235,225,205,${al * .55})`); g.addColorStop(1, "rgba(235,225,205,0)"); dx.fillStyle = g; dx.beginPath(); dx.arc(p.x, p.y, rr, 0, 6.2832); dx.fill(); }
+      else { const rr = p.r * (1 + p.k * 2.6); const g = dx.createRadialGradient(p.x, p.y, 0, p.x, p.y, rr); g.addColorStop(0, `rgba(214,196,168,${al * .6})`); g.addColorStop(1, "rgba(214,196,168,0)"); dx.save(); dx.translate(p.x, p.y); dx.scale(1.5, .6); dx.translate(-p.x, -p.y); dx.fillStyle = g; dx.beginPath(); dx.arc(p.x, p.y, rr, 0, 6.2832); dx.fill(); dx.restore(); }
     }
     hw.style.opacity = String(ho); hw.style.transform = `translate(${hx}px,${hy}px) scale(${hs})`;
     // HR Edu n Tech logo flash
