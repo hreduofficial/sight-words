@@ -4503,14 +4503,15 @@ function renderBrand() {
   const size = () => { dpr = Math.min(2, window.devicePixelRatio || 1); W = iv.clientWidth; H = iv.clientHeight; cv.width = W * dpr; cv.height = H * dpr; };
   size(); addEventListener("resize", size);
   const WORDS = RG.map(r => norm(r.w)).filter(w => w.length <= 8);
-  const mk = fresh => ({ x: (Math.random() * 2 - 1) * 1.4, y: (Math.random() * 2 - 1) * 1.1, z: fresh ? Math.random() * .95 + .05 : 1, w: WORDS[Math.floor(Math.random() * WORDS.length)], sp: .22 + Math.random() * .16, h: Math.random() });
+  const mk = fresh => ({ x: (Math.random() * 2 - 1) * 1.4, y: (Math.random() * 2 - 1) * 1.1, z: fresh ? Math.random() * .95 + .05 : 1, w: WORDS[Math.floor(Math.random() * WORDS.length)], sp: (.22 + Math.random() * .16) * 1.9, h: Math.random() });
   const P = Array.from({ length: 70 }, () => mk(true));
   const ease = t => t * t * (3 - 2 * t), clamp = x => Math.max(0, Math.min(1, x));
   const finish = () => {
     if (done) return; done = true; cancelAnimationFrame(raf); removeEventListener("resize", size);
     dark.style.display = cv.style.display = hw.style.display = logo.style.display = "none"; iv.classList.add("final"); halve();
   };
-  const T = { hero: 1700, heroEnd: 3200, wink: 999999, winkEnd: 7000, fly: 7000, flyEnd: 7900, logo: 7800, logoEnd: 9800, final: 9800 };
+  const T = { hero: 1700, heroEnd: 3200, wink: 999999, winkEnd: 5700, fly: 5200, flyEnd: 6000, logo: 6300, logoEnd: 8300, final: 8300 };
+  const flash = document.createElement("div"); flash.style.cssText = "position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:4"; iv.appendChild(flash);
   const t0 = performance.now(); let last = t0;
   /* intro song (WebAudio): original with lyrics 0-8s, then a lyric-free instrumental that loops (8.4s-56s) until Start */
   const LS = 8.4, LE = 56;
@@ -4562,10 +4563,12 @@ function renderBrand() {
     if (t >= T.wink && t < T.winkEnd) { hero.classList.add("freeze"); }
     if (t >= T.fly) {
       hero.classList.remove("freeze", "winking");
-      const p = ease(clamp((t - T.fly) / (T.flyEnd - T.fly)));
-      hx = p * (W * .75 + 200); hy = -p * H * .12; hs = 1 - .3 * p; ho = 1;
-      dark.style.opacity = String(1 - p); cv.style.opacity = String(1 - p);
+      const lin = clamp((t - T.fly) / (T.flyEnd - T.fly)), p = lin * lin;   // accelerates sideways
+      hx = p * (W * .75 + 260); hy = -lin * H * .04; hs = 1 - .15 * lin; ho = 1;
+      hw.style.filter = `blur(${(p * 7).toFixed(1)}px)`;
+      const pf = ease(lin); dark.style.opacity = String(1 - pf); cv.style.opacity = String(1 - pf);
     }
+    { const q = t - T.fly; flash.style.opacity = q >= 0 && q < 450 ? String(q < 90 ? q / 90 : 1 - (q - 90) / 360) : "0"; }
     hw.style.opacity = String(ho); hw.style.transform = `translate(${hx}px,${hy}px) scale(${hs})`;
     // HR Edu n Tech logo flash
     if (t >= T.logo) {
