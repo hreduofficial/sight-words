@@ -1431,8 +1431,14 @@ body.homev .lvl{flex-wrap:wrap}
 </style>
 <style id="vlesson">
 body.planv #homeTopBtn{display:none!important}
-#lesson{position:fixed;inset:0;z-index:9000;background:linear-gradient(180deg,#e8f6ff,#fff8e6);display:flex;flex-direction:column;align-items:center;overflow:auto;padding:14px 14px 20px}
+#lesson{position:fixed;inset:0;z-index:9000;background:radial-gradient(ellipse at 50% 32%,#6fbaa9 0%,#5da697 45%,#52917f 100%);display:flex;flex-direction:column;align-items:center;overflow:auto;padding:14px 14px 20px}
 #lesson[hidden]{display:none}
+#lesson::before{content:'';position:fixed;inset:0;pointer-events:none;background:radial-gradient(circle,#fff 0 1.5px,transparent 2.5px) 12% 18%/3px 3px no-repeat,radial-gradient(circle,#fff 0 2px,transparent 3px) 88% 40%/4px 4px no-repeat,radial-gradient(circle,#fff 0 2px,transparent 3px) 22% 74%/4px 4px no-repeat,radial-gradient(circle,#fff 0 1.5px,transparent 2.5px) 76% 86%/3px 3px no-repeat;opacity:.8;animation:lsTw 2.6s ease-in-out infinite alternate}
+@keyframes lsTw{from{opacity:.25}to{opacity:.95}}
+#lesson>*{position:relative}
+#lesson .ls-bar{background:rgba(255,255,255,.35)!important}
+#lesson .ls-prog{color:#fff!important;text-shadow:0 1px 3px rgba(0,60,50,.45)}
+#lesson .ls-prog b{color:var(--yellow,#ffcd4a)!important}
 #lesson .ls-top{width:100%;max-width:760px;display:flex;align-items:center;gap:10px;margin-bottom:8px}
 #lesson .ls-bar{flex:1;height:12px;border-radius:9px;background:#d9e6f2;overflow:hidden}
 #lesson .ls-bar i{display:block;height:100%;background:var(--pink);border-radius:9px;transition:width .4s}
