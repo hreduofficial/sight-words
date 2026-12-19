@@ -3087,7 +3087,7 @@ function planInfo() {
 function renderPlan() {
   const box = $("#planBox"); if (!box) return;
   const pi = planInfo(), nick = ACAD.user ? ACAD.user.name : "";
-  const haru = `<img class="pl-haru" alt="하루" src="${HARU.wave}">`;
+  const haru = "";
   if (pi.n <= 0) {
     box.innerHTML = `${haru}<div class="pl-h">${esc(nick)}, 교재를 모두 끝냈어요! 🎉</div><div class="pl-sub">선생님께 다음 진도를 물어봐요.</div><button class="btn pl-free" id="plFree">자유롭게 공부하기 ▶</button>`;
   } else {
