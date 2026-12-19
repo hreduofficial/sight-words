@@ -2457,7 +2457,7 @@ function badgeIntro() {
     ov.querySelector("button").onclick = () => { ov.remove(); if (onok) onok(); };
   };
   step("🏅🚪", "뱃지를 모두 모으면<br>20레벨 이상 갈 수 있는 길이 생겨!", () =>
-    step("🏅💵", "뱃지를 모두 모으면,<br>500달러도 생긴다는 사실!"));
+    step("🏅💵", "뱃지를 모두 모으면,<br>500달러도 생긴다는 사실! 잊지마!"));
 }
 function levelName(n) { const L = LEVELS[Math.min(n, LV_MAX)]; return `Lv.${Math.min(n, LV_MAX) + 1} ${L.e} ${L.en}`; }
 function showLevelGuide() {
