@@ -1462,6 +1462,10 @@ body.planv #homeTopBtn{display:none!important}
 #lesson .ls-ko{font-size:34px;font-weight:800;color:var(--pink);min-height:36px;margin-top:4px}
 #lesson .ls-sen{display:inline-block;font-size:58px;font-weight:900;padding:2px 16px 4px;border-radius:14px;background:linear-gradient(transparent 62%,#fff1a8 62%);text-shadow:0 2px 0 rgba(0,0,0,.06);margin-top:10px;font-weight:800;color:#1d3b5c;margin-top:6px;line-height:1.3}
 #lesson .ls-sen b{color:var(--pink)}
+#lesson .ls-word{display:none}
+#lesson .ls-sen b{color:#ff0a8a;font-size:1.12em;background:#ffe3f1;border-radius:10px;padding:0 8px;box-shadow:0 3px 0 #ff0a8a;animation:lsWp 1.1s ease-in-out infinite alternate}
+@keyframes lsWp{from{transform:scale(1)}to{transform:scale(1.08)}}
+#lesson .ls-ko#lsK{font-size:22px}
 #lesson .ls-msg{font-size:20px;font-weight:700;color:#456;margin-top:8px;min-height:30px}
 #lesson .ls-btns{margin-top:10px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
 #lesson .btn{font-size:20px;padding:10px 24px;position:relative}
@@ -3274,15 +3278,10 @@ function lessonItem() {
   });
   (async () => {
     const dur = (txt, ms) => ms + txt.split(/\s+/).length * 450;
-    msg("👀 그림을 보고 들어 봐요!"); await wait(600); if (!alive()) return;
-    msg("👂 단어를 3번 들어 봐요!");
-    for (let k = 0; k < 3; k++) {
-      sayWordInSentence(r.w); await wait(1700); if (!alive()) return;
-      if (k === 0) $("#lsK").textContent = "뜻: " + (kk.m || "");
-    }
-    msg("다 들었으면 Check를 눌러요!");
-    await new Promise(res => btn("Check ▶", res, "primary")); if (!alive()) return; $("#lsB").innerHTML = "";
-    $("#lesson").classList.add("ls-sm"); $("#lsS").hidden = false; $("#lsT").hidden = false; $("#lsT").textContent = k.s || ""; msg("📖 문장을 들어 봐요!"); speak(r.s); await wait(dur(r.s, 1200) + 500); if (!alive()) return; msg("");
+    $("#lesson").classList.add("ls-sm"); $("#lsS").hidden = false; $("#lsT").hidden = false; $("#lsT").textContent = k.s || "";
+    $("#lsK").textContent = kk.m ? "💡 " + r.w + " = " + kk.m : "";
+    msg("📖 문장을 들어 봐요! (분홍색 단어가 오늘의 사이트워드)"); await wait(700); if (!alive()) return;
+    speak(r.s); await wait(dur(r.s, 1200) + 500); if (!alive()) return; msg("");
     L.sc[L.i].s = await mic(r.s, "문장을"); if (!alive()) return; lsList(); $("#lsB").innerHTML = "";
     if (++L.i >= L.rows.length) { msg("🎉 오늘의 학습 끝! 이제 퀴즈로 확인해요."); btn("퀴즈 시작 ▶", () => lessonEnd(true), "primary"); }
     else lessonItem();
