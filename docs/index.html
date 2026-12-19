@@ -1459,6 +1459,13 @@ html body #gStage.g-bridge .bchips .wchip{font-size:clamp(28px,3.3vw,46px);paddi
 html body #gStage.g-bridge .bsent{font-size:clamp(28px,3.4vw,46px);margin-bottom:18px}
 html body #gStage.g-bridge .bsent .slot{min-width:2.4em;border-bottom-width:4px}
 html body #gStage.g-bridge .bridge>.row .btn{font-size:clamp(20px,2.2vw,28px);padding:12px 26px}
+#bigPop{position:fixed;inset:0;z-index:70;display:none;align-items:center;justify-content:center;background:rgba(10,40,36,.45);pointer-events:none}
+#bigPop.show{display:flex;animation:bpIn .25s ease-out}
+#bigPop .bp-card{background:#fff;border-radius:32px;padding:34px 64px 40px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.35),inset 0 0 0 6px var(--pink);animation:bpPop .45s cubic-bezier(.2,1.5,.4,1) both;max-width:92vw}
+#bigPop .bp-em{font-size:clamp(56px,9vw,96px);line-height:1}
+#bigPop .bp-line{font-size:clamp(26px,4vw,44px);font-weight:800;color:var(--ink);margin:10px 0 4px}
+#bigPop .bp-word{font-size:clamp(48px,8vw,96px);font-weight:900;color:var(--pink);font-family:var(--f-read);line-height:1.15;word-break:break-word}
+@keyframes bpIn{from{opacity:0}to{opacity:1}}@keyframes bpPop{from{transform:scale(.6)}to{transform:scale(1)}}
 </style>
 
 <canvas id="fx"></canvas>
@@ -2828,6 +2835,12 @@ function step() {
   if (parts.length) requestAnimationFrame(step); else { fxOn = false; ctx.clearRect(0, 0, fx.width, fx.height); }
 }
 let toastT;
+let bigT = 0;
+function bigPop(emoji, line, word, ms) {
+  let d = $("#bigPop"); if (!d) { d = document.createElement("div"); d.id = "bigPop"; d.setAttribute("role", "status"); document.body.appendChild(d); }
+  d.innerHTML = `<div class="bp-card"><div class="bp-em">${emoji}</div><div class="bp-line">${esc(line)}</div><div class="bp-word">${esc(word)}</div></div>`;
+  d.className = "show"; clearTimeout(bigT); bigT = setTimeout(() => { d.className = ""; }, ms || 2000);
+}
 function toast(msg) { const t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => t.hidden = true, 2600); }
 
 /* ---------- header ---------- */
@@ -4265,7 +4278,7 @@ function balloonNext() {
   gT(() => balloonSay(en), 300);
   { const eb = $("#pEagle"); if (eb) eb.disabled = false; }
   dur += balloonSayMs(en) / 1000;
-  G.cur.miss = gT(() => { const c = G && G.cur; if (!c || c.done || c.en !== en) return; c.done = true; toast(`🎈 날아갔어! 정답은 "${en.w}"`); balloonShow(); gCredit(en, false); loseLife(); gT(balloonNext, 2000); }, (dur + 1.6) * 1000);
+  G.cur.miss = gT(() => { const c = G && G.cur; if (!c || c.done || c.en !== en) return; c.done = true; bigPop("🎈", "날아갔어! 정답은", en.w, 1900); balloonShow(); gCredit(en, false); loseLife(); gT(balloonNext, 2000); }, (dur + 1.6) * 1000);
 }
 /* read the full sentence first, then the word alone */
 function balloonSayMs(en) { return en.s ? 900 + en.s.split(/\s+/).length * 420 : 0; }
