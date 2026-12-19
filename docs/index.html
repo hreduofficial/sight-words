@@ -3181,7 +3181,7 @@ const KO_TEXT = "1|그, 그것|그 고양이는 귀여워요.\n2|~의|하늘의 
 const KO = {}; KO_TEXT.split("\n").forEach(l => { const [n, m, s] = l.split("|"); KO[+n] = { m, s }; });
 let LSN = null;
 /* a sight word is read the way it sounds inside a sentence (weak forms), not as its letter name / isolated clip */
-const WEAK = { a: "uh", the: "thuh", to: "tuh", of: "uhv", an: "un", for: "fur", and: "und", or: "er", at: "ut", as: "uz", can: "kun", was: "wuz", were: "wur", than: "thun", them: "thum", her: "hur", his: "hiz", from: "frum", that: "thut", have: "huv", has: "huz", had: "hud", do: "doo", does: "duz", must: "must", would: "wood", could: "cood", should: "shood", our: "ar", your: "yer", some: "sum", been: "bin", but: "but" };
+const WEAK = { a: "uh" };
 function sayWordInSentence(w) {
   const k = String(w).toLowerCase(), alt = WEAK[k];
   if (!alt) return speak(w, .8);
