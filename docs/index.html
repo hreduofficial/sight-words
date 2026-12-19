@@ -3187,28 +3187,31 @@ function lessonItem() {
     AUDIO.hush(true);
     const tw = micWords(target); let rec = null, done = false, best = 0, timer = 0;
     const fin = () => { done = true; clearTimeout(timer); AUDIO.hush(false); };
+    let rp = null;
     const skip = btn("Skip ▶", () => { fin(); try { rec.abort(); } catch (e) {} res(); });
-    const again = h => { fin(); skip.remove(); msg(h); btn("🎤 Try again", () => mic(target, label).then(res)); btn("Next ▶", () => res(), "primary"); };
+    const again = h => { fin(); skip.remove(); if (rp) rp.remove(); msg(h); btn("🎤 Try again", () => mic(target, label).then(res)); btn("Next ▶", () => res(), "primary"); };
     const judge = () => {
       if (done) return; fin(); try { rec.abort(); } catch (e) {}
       const pct = Math.round(best * 100);
-      if (best >= .75) { sfx("ok", 3); skip.remove(); msg(`🎉 잘 읽었어요! (${pct}%)`); btn("Next ▶", () => res(), "primary"); }
+      if (best >= .5) { sfx("ok", 3); skip.remove(); if (rp) rp.remove(); msg(`🎉 잘 읽었어요! (${pct}%)`); btn("Next ▶", () => res(), "primary"); }
       else again(pct > 0 ? `조금만 더! 다시 읽어 볼까요? (${pct}%)` : "소리가 안 들렸어요. 마이크를 확인하고 다시 해 볼까요?");
     };
-    setTimeout(() => {
+    const startRec = () => {
       if (done || !LSN) return;
       rec = micRec = new SR(); rec.lang = "en-US"; rec.interimResults = true; rec.maxAlternatives = 5; rec.continuous = false;
       msg(`🎤 ${label} 크게 따라 읽어 보세요!`);
       rec.onresult = ev => {
         const r0 = ev.results[ev.results.length - 1];
         for (const alt of r0) best = Math.max(best, scoreOf(tw, micWords(alt.transcript)));
-        if (best >= .75 || r0.isFinal) judge();
+        if (best >= .5 || r0.isFinal) judge();
       };
       rec.onerror = ev => { if (done) return; if (ev.error === "not-allowed" || ev.error === "service-not-allowed") again("마이크를 허용해 주세요 (주소창 왼쪽 자물쇠 → 마이크 허용)"); else if (ev.error !== "no-speech" && ev.error !== "aborted") again("마이크 오류: " + ev.error); };
       rec.onend = () => { if (!done) judge(); };
       timer = setTimeout(() => { try { rec.stop(); } catch (e) {} setTimeout(() => judge(), 600); }, 9000);
       try { rec.start(); } catch (e) { again("마이크를 시작할 수 없어요."); }
-    }, 450);
+    };
+    msg(`👇 REPEAT 버튼을 누르고 ${label} 따라 읽어요!`);
+    rp = btn("🎤 REPEAT", () => { rp.remove(); skip.textContent = "Skip ▶"; msg("🎤 마이크 준비 중…"); setTimeout(startRec, 450); }, "primary");
   });
   (async () => {
     const dur = (txt, ms) => ms + txt.split(/\s+/).length * 450;
