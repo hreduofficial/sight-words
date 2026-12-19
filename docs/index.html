@@ -1434,13 +1434,32 @@ body.homev .lvl{flex-wrap:wrap}
 #intro .sp{position:absolute;width:14px;height:14px;background:#fff;clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%);opacity:.0;animation:introTw 3s ease-in-out infinite}
 @keyframes introTw{0%,100%{opacity:0;transform:scale(.4)}50%{opacity:.9;transform:scale(1.1)}}
 </style>
+<style id="vintro2">
+#intro .in-in{opacity:0;transform:scale(.9);pointer-events:none;transition:opacity .7s ease,transform .7s ease}
+#intro.final .in-in{opacity:1;transform:none;pointer-events:auto}
+#intro .in-dark{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%,#10312e 0%,#04100f 70%);transition:none}
+#intro #introWords{position:absolute;inset:0;width:100%;height:100%}
+#intro .in-herow{position:absolute;left:50%;top:50%;width:0;height:0;opacity:0;will-change:transform}
+#intro .in-hero{animation:flyFr 3s steps(30) infinite;position:absolute;left:0;top:0;height:min(58vh,520px);margin:0;transform:translate(-50%,-50%);filter:drop-shadow(0 14px 18px rgba(0,0,0,.35));background-size:3000% 100%}
+#intro .in-hero.freeze{animation:none!important;background-position:0 0}
+#intro .in-hero .wink{position:absolute;left:55.5%;top:17.5%;width:13%;height:14%;display:none;border-radius:50%;background:radial-gradient(circle,#d9a074 0 62%,rgba(217,160,116,0) 72%)}
+#intro .in-hero .wink::after{content:"";position:absolute;left:12%;top:38%;width:76%;height:34%;border-bottom:3px solid #3a2418;border-radius:0 0 60% 60%}
+#intro .in-hero.winking .wink{display:block}
+#intro .in-logo{position:absolute;left:50%;top:50%;width:min(70vw,520px);transform:translate(-50%,-50%);opacity:0;pointer-events:none;filter:drop-shadow(0 0 18px rgba(255,255,255,.6))}
+#intro .in-skip{position:absolute;right:16px;bottom:16px;background:rgba(255,255,255,.18);color:#fff;border:1px solid rgba(255,255,255,.5);border-radius:999px;padding:8px 16px;font-size:15px;cursor:pointer;z-index:2}
+#intro.final .in-skip{display:none}
+</style>
 
 <canvas id="fx"></canvas>
 <div id="intro" role="dialog" aria-label="MOSA 1000"><i class="sp" style="left:12%;top:18%"></i><i class="sp" style="left:80%;top:12%;animation-delay:.7s"></i><i class="sp" style="left:70%;top:46%;animation-delay:1.4s;width:20px;height:20px"></i><i class="sp" style="left:22%;top:62%;animation-delay:2s"></i><i class="sp" style="left:88%;top:70%;animation-delay:.3s"></i>
+<div class="in-dark" id="introDark"></div><canvas id="introWords"></canvas>
+<div class="in-herow" id="introHeroW"><i class="resfly in-hero" id="introHero"><b class="wink"></b></i></div>
+<img class="in-logo" id="introLogo" alt="HREDU n TECH">
 <div class="in-in"><i class="resfly intro-fly" id="introFly"></i>
 <h1 class="in-title"><span style="color:#ffd24a">M</span><span style="color:#fff">O</span><span style="color:#ff9ccd">S</span><span style="color:#a8d4ff">A</span></h1>
-<div class="in-num">1000</div><div class="in-sub">Sight Words For Everyone</div><div class="in-ko">SIGHT WORDS 학습 프로그램</div>
-<button id="introGo" type="button">Let's Go! ▶</button></div></div>
+<div class="in-num">1000</div><div class="in-sub">Sight Words For Everyone</div><div class="in-ko">HR Edu n Tech SIGHT WORDS 학습 프로그램</div>
+<button id="introGo" type="button">Let's Go! ▶</button></div>
+<button class="in-skip" id="introSkip" type="button">건너뛰기 ›</button></div>
 <div class="wrap">
 <div class="sheet">
 <div class="logobar" id="brandBar"><div class="brand-logos" id="brandLogos"></div><div class="brand-name" id="brandName"></div><button id="musicBtn" aria-pressed="true" title="배경음악 켜기/끄기" aria-label="배경음악 켜기/끄기"><span class="ic">🎵</span><span class="t">BGM</span></button></div>
@@ -4289,8 +4308,69 @@ function renderBrand() {
   const n = $("#brandName"); n.textContent = name; n.classList.remove("ph"); n.hidden = !name;
   $("#brandBar").setAttribute("aria-label", name || "HREDU n TECH");
 }
-{ const iv = $("#intro"); $("#introFly").style.backgroundImage = `url(${HARU_FLY})`;
-  $("#introGo").onclick = () => { try { sfx("start"); } catch (e) {} iv.classList.add("out"); setTimeout(() => iv.remove(), 500); }; }
+{ const iv = $("#intro"), cv = $("#introWords"), cx = cv.getContext("2d"), hw = $("#introHeroW"), hero = $("#introHero"), logo = $("#introLogo"), dark = $("#introDark");
+  hero.style.backgroundImage = $("#introFly").style.backgroundImage = `url(${HARU_FLY})`;
+  try { logo.src = ACADEMY.logos[0].src; } catch (e) {}
+  let raf = 0, done = false, W = 0, H = 0, dpr = 1;
+  const size = () => { dpr = Math.min(2, window.devicePixelRatio || 1); W = iv.clientWidth; H = iv.clientHeight; cv.width = W * dpr; cv.height = H * dpr; };
+  size(); addEventListener("resize", size);
+  const WORDS = RG.map(r => norm(r.w)).filter(w => w.length <= 8);
+  const mk = fresh => ({ x: (Math.random() * 2 - 1) * 1.4, y: (Math.random() * 2 - 1) * 1.1, z: fresh ? Math.random() * .95 + .05 : 1, w: WORDS[Math.floor(Math.random() * WORDS.length)], sp: .22 + Math.random() * .16, h: Math.random() });
+  const P = Array.from({ length: 70 }, () => mk(true));
+  const ease = t => t * t * (3 - 2 * t), clamp = x => Math.max(0, Math.min(1, x));
+  const finish = () => {
+    if (done) return; done = true; cancelAnimationFrame(raf); removeEventListener("resize", size);
+    dark.style.display = cv.style.display = hw.style.display = logo.style.display = "none"; iv.classList.add("final");
+  };
+  const T = { hero: 1700, heroEnd: 3500, wink: 3600, winkEnd: 4300, fly: 4300, flyEnd: 5300, logo: 5100, logoEnd: 6900, final: 6900 };
+  const t0 = performance.now(); let last = t0;
+  const frame = now => {
+    if (done) return;
+    const t = now - t0, dt = Math.min(.05, (now - last) / 1000); last = now;
+    // words flying at the viewer
+    const wordsA = t < T.winkEnd ? 1 : clamp(1 - (t - T.winkEnd) / 600);
+    cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, W, H);
+    if (wordsA > 0) {
+      cx.textAlign = "center"; cx.textBaseline = "middle";
+      P.sort((a, b) => b.z - a.z).forEach(q => {
+        q.z -= dt * q.sp; if (q.z < .04) Object.assign(q, mk(false));
+        const sx = W / 2 + q.x / q.z * W * .09, sy = H / 2 + q.y / q.z * H * .09, fs = Math.min(260, 11 / q.z);
+        const al = Math.min(1, (1 - q.z) * 2.4) * Math.min(1, q.z / .1) * wordsA;
+        if (al <= .01) return;
+        cx.font = `800 ${fs}px "Jua","Baloo 2",system-ui,sans-serif`;
+        cx.fillStyle = q.h < .15 ? `rgba(255,210,74,${al})` : q.h < .3 ? `rgba(255,156,205,${al})` : q.h < .45 ? `rgba(168,212,255,${al})` : `rgba(255,255,255,${al})`;
+        cx.shadowColor = `rgba(255,236,190,${al * .8})`; cx.shadowBlur = fs > 40 ? 24 : 8;
+        cx.fillText(q.w, sx, sy);
+      });
+      cx.shadowBlur = 0;
+    }
+    // Haru flies out of the middle toward the viewer
+    let hx = 0, hy = 0, hs = 1, ho = 0;
+    if (t >= T.hero) {
+      const p = clamp((t - T.hero) / (T.heroEnd - T.hero)); hs = .1 + .9 * ease(p) * ease(p) * (1 - .0); ho = clamp((t - T.hero) / 350);
+    }
+    if (t >= T.wink && t < T.winkEnd) { hero.classList.add("freeze", "winking"); }
+    if (t >= T.fly) {
+      hero.classList.remove("freeze", "winking");
+      const p = ease(clamp((t - T.fly) / (T.flyEnd - T.fly)));
+      hx = p * (W * .75 + 200); hy = -p * H * .12; hs = 1 - .3 * p; ho = 1;
+      dark.style.opacity = String(1 - p); cv.style.opacity = String(1 - p);
+    }
+    hw.style.opacity = String(ho); hw.style.transform = `translate(${hx}px,${hy}px) scale(${hs})`;
+    // HR Edu n Tech logo flash
+    if (t >= T.logo) {
+      const q = t - T.logo, fade = clamp((t - (T.logoEnd - 500)) / 500);
+      const o = q < 120 ? q / 120 : 1;
+      logo.style.opacity = String(o * (1 - fade));
+      logo.style.filter = `drop-shadow(0 0 18px rgba(255,255,255,.6)) brightness(${q < 700 ? 1 + 3 * (1 - q / 700) : 1})`;
+    }
+    if (t >= T.final) return finish();
+    raf = requestAnimationFrame(frame);
+  };
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) finish(); else raf = requestAnimationFrame(frame);
+  $("#introSkip").onclick = finish;
+  $("#introGo").onclick = () => { try { sfx("start"); } catch (e) {} iv.classList.add("out"); setTimeout(() => iv.remove(), 500); };
+}
 renderBrand();
 if (ACAD.on) apiGet({ action: "brand" }).then(r => {
   if (!r || !r.ok) return;
