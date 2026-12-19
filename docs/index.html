@@ -3076,16 +3076,15 @@ function labelOf(pos) {
   return off === 0 ? st : off === 10 ? st + " 뒤" : st + " +" + off;
 }
 function amountOf(pl) {
-  return 10;   // today's study is always 10 questions (fixed)
-  // eslint-disable-next-line no-unreachable
+  // 시트의 '학습분량'이 가장 우선: 1 = 1장(20문장), 2 = 2장, 0.5·반 = 반 장(10문장), 10개 = 10문장. 비어 있으면 반 장(10문장)
   const t = String(pl.amt || "").replace(/\s+/g, "");
   if (t) {
     if (/반/.test(t)) return 10;
-    let m = t.match(/^(\d+(?:\.\d+)?)장?$/); if (m) return Math.max(1, Math.min(100, Math.round(20 * +m[1])));
-    m = t.match(/^(\d+)(?:개|문장)$/); if (m) return Math.max(1, Math.min(100, +m[1]));
+    let m = t.match(/^(\d+)(?:개|문장)$/); if (m) return Math.max(1, Math.min(100, +m[1]));
+    m = t.match(/^(\d+(?:\.\d+)?)장?$/);
+    if (m) { const v = +m[1]; return Math.max(1, Math.min(100, v >= 5 ? Math.round(v) : Math.round(20 * v))); }
   }
-  const age = parseInt(pl.age, 10);
-  return age >= 1 && age <= 8 ? 10 : 20;
+  return 10;
 }
 const STEP_END = {}; RG.forEach((r, i) => { STEP_END[r.step] = i + 1; });
 const stepCleared = st => !!ACAD.plan && ACAD.plan.pos >= STEP_END[st];
