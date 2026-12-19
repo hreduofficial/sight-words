@@ -4349,7 +4349,7 @@ function renderBrand() {
     if (t >= T.hero) {
       const p = clamp((t - T.hero) / (T.heroEnd - T.hero)); hs = .1 + .9 * ease(p) * ease(p) * (1 - .0); ho = clamp((t - T.hero) / 350);
     }
-    if (t >= T.wink && t < T.winkEnd) { hero.classList.add("freeze", "winking"); }
+    if (t >= T.wink && t < T.winkEnd) { hero.classList.add("freeze"); }
     if (t >= T.fly) {
       hero.classList.remove("freeze", "winking");
       const p = ease(clamp((t - T.fly) / (T.flyEnd - T.fly)));
