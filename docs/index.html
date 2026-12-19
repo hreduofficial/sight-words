@@ -1540,7 +1540,7 @@ html body #rgSel{max-width:340px!important;min-width:12em}
   <!-- LOGIN (academy mode) -->
   <section id="v-login" hidden><div class="panel" id="loginBox"></div></section>
   <div id="lesson" hidden></div>
-  <button id="fsBtn" hidden title="전체화면">⛶ 전체화면</button>
+  <button id="fsBtn" hidden title="전체화면">⛶ 전체화면 ON</button>
   <section id="v-plan" hidden><div class="panel" id="planBox"></div></section>
 
   <!-- HOME -->
@@ -3250,7 +3250,7 @@ function lessonItem() {
 (function () {
   const b = $("#fsBtn"), de = document.documentElement;
   const isFs = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
-  const sync = () => { b.hidden = !(!$("#lesson").hidden || document.body.classList.contains("focus")) || !(de.requestFullscreen || de.webkitRequestFullscreen); b.textContent = isFs() ? "✕ 전체화면 끄기" : "⛶ 전체화면"; };
+  const sync = () => { b.hidden = !(!$("#lesson").hidden || !$("#v-plan").hidden || document.body.classList.contains("focus")) || !(de.requestFullscreen || de.webkitRequestFullscreen); b.textContent = isFs() ? "⛶ 전체화면 OFF" : "⛶ 전체화면 ON"; };
   b.onclick = () => { try { if (isFs()) (document.exitFullscreen || document.webkitExitFullscreen).call(document); else (de.requestFullscreen || de.webkitRequestFullscreen).call(de); } catch (e) {} };
   document.addEventListener("fullscreenchange", sync); document.addEventListener("webkitfullscreenchange", sync);
   setInterval(sync, 400); sync();
