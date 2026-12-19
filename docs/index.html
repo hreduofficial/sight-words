@@ -2889,7 +2889,7 @@ function show(v) {
   $$(".tab").forEach(t => t.setAttribute("aria-selected", String(t.dataset.v === v || (v === "quiz" || v === "result") && t.dataset.v === "home" || v === "play" && t.dataset.v === "games")));
   if (v === "games") renderGames();
   if (v === "home") renderHome();
-  if (v === "plan") { renderPlan(); planSfx(); }
+  if (v === "plan") { renderPlan(); planSfx(); [0, 350, 750].forEach((d, i) => setTimeout(() => { if (!$("#v-plan").hidden) confetti(i ? 100 : 140); }, d)); }
   if (v === "words") renderWords();
   if (v === "stickers") { renderStickers(); badgeArm = stkArm = !!ACAD.user; }
   renderTop();
