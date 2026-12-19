@@ -1433,14 +1433,14 @@ body.planv #homeTopBtn{display:none!important}
 #lesson .ls-card{width:100%;max-width:760px;background:#fff;border-radius:22px;box-shadow:0 8px 0 #d3dde8;padding:14px;text-align:center}
 #lesson .ls-pic{border-radius:16px;overflow:hidden;max-height:44vh}
 #lesson .ls-pic .scene{max-height:44vh;margin:0 auto}
-#lesson .ls-word{font-size:46px;font-weight:900;color:#1d3b5c;margin-top:8px;line-height:1.1}
-#lesson .ls-ko{font-size:28px;font-weight:800;color:var(--pink);min-height:36px;margin-top:4px}
-#lesson .ls-sen{font-size:28px;font-weight:800;color:#1d3b5c;margin-top:6px;line-height:1.3}
+#lesson .ls-word{font-size:64px;font-weight:900;color:#1d3b5c;margin-top:8px;line-height:1.1}
+#lesson .ls-ko{font-size:34px;font-weight:800;color:var(--pink);min-height:36px;margin-top:4px}
+#lesson .ls-sen{font-size:42px;font-weight:800;color:#1d3b5c;margin-top:6px;line-height:1.3}
 #lesson .ls-sen b{color:var(--pink)}
 #lesson .ls-msg{font-size:20px;font-weight:700;color:#456;margin-top:8px;min-height:30px}
 #lesson .ls-btns{margin-top:10px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
 #lesson .btn{font-size:20px;padding:10px 24px}
-@media (max-width:480px){#lesson .ls-word{font-size:36px}#lesson .ls-ko,#lesson .ls-sen{font-size:22px}#lesson .ls-pic,#lesson .ls-pic .scene{max-height:30vh}}
+@media (max-width:480px){#lesson .ls-word{font-size:48px}#lesson .ls-sen{font-size:30px}#lesson .ls-ko{font-size:24px}#lesson .ls-pic,#lesson .ls-pic .scene{max-height:30vh}}
 </style>
 <style id="vintro">
 #intro{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;text-align:center;color:#fff;background:radial-gradient(ellipse at 50% 32%,#35bfae 0%,#23a393 45%,#168a7c 100%);transition:opacity .45s ease;overflow:hidden}
@@ -1886,7 +1886,8 @@ const AUDIO = (function () {
   function setMusic(on) { st.music = on; if (!on) { stop(); } else { if (st.want) play(st.want); } }
   function setSfx(on) { st.sfx = on; if (ac) sfxBus.gain.value = on ? 1.2 : 0; }
   function setVol(v) { st.vol = v; if (ac) master.gain.setTargetAtTime(v * 1.3, ac.currentTime, .05); }
-  return { play, stop, unlock, sfx, duck, voice, stopVoice, decode, setMusic, setSfx, setVol, get state() { return st; } };
+  function hush(on) { if (!lf) return; if (on) lf.pause(); else if (st.music && st.track && lfs[st.track] === lf) lf.play().catch(() => {}); }
+  return { hush, play, stop, unlock, sfx, duck, voice, stopVoice, decode, setMusic, setSfx, setVol, get state() { return st; } };
 })();
 
 </script>
@@ -3165,34 +3166,49 @@ function lessonStart() {
   $("#lesson").hidden = false; lessonItem();
 }
 function lessonItem() {
-  const L = LSN, r = L.rows[L.i], k = KO[r.n] || {}, tok = ++L.tok, en = { w: norm(r.w), s: r.s, e: r.e };
+  const L = LSN, r = L.rows[L.i], k = KO[r.n] || {}, tok = ++L.tok, en = { w: norm(r.w), s: r.s, e: r.e, n: r.n };
   const sentHL = esc(r.s).replace(new RegExp("(^|[^A-Za-z])(" + r.w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + ")(?![A-Za-z])", "i"), "$1<b>$2</b>");
   $("#lesson").innerHTML = `<div class="ls-top"><div class="ls-bar"><i style="width:${L.i / L.rows.length * 100}%"></i></div><b>${L.i + 1}/${L.rows.length}</b><button class="ls-x" id="lsX" title="나가기">✕</button></div>
     <div class="ls-card"><div class="ls-pic"><div class="scene">${sceneHTML(en)}</div></div>
     <div class="ls-word" id="lsW">${esc(r.w)}</div><div class="ls-ko" id="lsK"></div>
-    <div class="ls-sen" id="lsS" hidden>${sentHL}</div><div class="ls-ko" id="lsT" hidden style="font-size:22px"></div>
+    <div class="ls-sen" id="lsS" hidden>${sentHL}</div><div class="ls-ko" id="lsT" hidden></div>
     <div class="ls-msg" id="lsM"></div><div class="ls-btns" id="lsB"></div></div>`;
   $("#lsX").onclick = () => { lessonEnd(false); };
   const alive = () => LSN && LSN.tok === tok, wait = ms => new Promise(res => setTimeout(res, ms));
   const msg = h => { $("#lsM").innerHTML = h; };
   const btn = (label, fn, cls) => { const b = document.createElement("button"); b.className = "btn " + (cls || ""); b.textContent = label; b.onclick = fn; $("#lsB").appendChild(b); return b; };
+  const lev = (a, b) => { const d = Array.from({ length: a.length + 1 }, (_, i) => [i]); for (let j = 1; j <= b.length; j++) d[0][j] = j; for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); return d[a.length][b.length]; };
+  const near = (x, y) => x === y || (x.length >= 3 && lev(x, y) <= 1) || (x.length >= 6 && lev(x, y) <= 2);
+  const scoreOf = (tw, heard) => { const pool = heard.slice(); const hit = tw.map(w => { const k = pool.findIndex(h => near(w, h)); if (k >= 0) { pool.splice(k, 1); return true; } return false; }); return hit.filter(Boolean).length / Math.max(1, tw.length); };
   const mic = (target, label) => new Promise(res => {
     $("#lsB").innerHTML = "";
-    if (!MIC_OK) { msg("이 브라우저는 음성 인식이 안 돼요. 소리 내어 따라 읽어 봐요!"); btn("다음 ▶", () => res(), "primary"); return; }
-    const skip = btn("건너뛰기 ▶", () => { try { rec.abort(); } catch (e) {} res(); });
-    const rec = micRec = new SR(); rec.lang = "en-US"; rec.interimResults = false; rec.maxAlternatives = 3; rec.continuous = false;
-    msg(`🎤 ${label} 크게 따라 읽어 보세요!`);
-    let got = false;
-    const retry = () => { got = true; skip.remove(); btn("🎤 다시 읽기", () => mic(target, label).then(res)); btn("다음 ▶", () => res(), "primary"); };
-    rec.onresult = ev => {
-      got = true; const tw = micWords(target); let best = null;
-      for (const alt of ev.results[0]) { const sc = micScore(tw, micWords(alt.transcript)); if (!best || sc.pct > best.pct) best = sc; }
-      const pct = Math.round(best.pct * 100), pass = best.pct >= .8;
-      if (pass) { sfx("ok", 3); msg(`🎉 잘 읽었어요! (${pct}%)`); skip.remove(); btn("다음 ▶", () => res(), "primary"); } else { msg(`조금만 더! 다시 읽어 볼까요? (${pct}%)`); retry(); }
+    if (!MIC_OK) { msg("이 브라우저는 음성 인식이 안 돼요. 소리 내어 따라 읽어 봐요!"); btn("Next ▶", () => res(), "primary"); return; }
+    try { speechSynthesis.cancel(); AUDIO.stopVoice(); } catch (e) {}
+    AUDIO.hush(true);
+    const tw = micWords(target); let rec = null, done = false, best = 0, timer = 0;
+    const fin = () => { done = true; clearTimeout(timer); AUDIO.hush(false); };
+    const skip = btn("Skip ▶", () => { fin(); try { rec.abort(); } catch (e) {} res(); });
+    const again = h => { fin(); skip.remove(); msg(h); btn("🎤 Try again", () => mic(target, label).then(res)); btn("Next ▶", () => res(), "primary"); };
+    const judge = () => {
+      if (done) return; fin(); try { rec.abort(); } catch (e) {}
+      const pct = Math.round(best * 100);
+      if (best >= .75) { sfx("ok", 3); skip.remove(); msg(`🎉 잘 읽었어요! (${pct}%)`); btn("Next ▶", () => res(), "primary"); }
+      else again(pct > 0 ? `조금만 더! 다시 읽어 볼까요? (${pct}%)` : "소리가 안 들렸어요. 마이크를 확인하고 다시 해 볼까요?");
     };
-    rec.onerror = ev => { msg(ev.error === "not-allowed" ? "마이크를 허용해 주세요 (주소창 왼쪽 자물쇠 → 마이크 허용)" : "소리가 잘 안 들렸어요."); retry(); };
-    rec.onend = () => { if (!got) { msg("소리가 안 들렸어요. 다시 해 볼까요?"); retry(); } };
-    try { rec.start(); } catch (e) { retry(); }
+    setTimeout(() => {
+      if (done || !LSN) return;
+      rec = micRec = new SR(); rec.lang = "en-US"; rec.interimResults = true; rec.maxAlternatives = 5; rec.continuous = false;
+      msg(`🎤 ${label} 크게 따라 읽어 보세요!`);
+      rec.onresult = ev => {
+        const r0 = ev.results[ev.results.length - 1];
+        for (const alt of r0) best = Math.max(best, scoreOf(tw, micWords(alt.transcript)));
+        if (best >= .75 || r0.isFinal) judge();
+      };
+      rec.onerror = ev => { if (done) return; if (ev.error === "not-allowed" || ev.error === "service-not-allowed") again("마이크를 허용해 주세요 (주소창 왼쪽 자물쇠 → 마이크 허용)"); else if (ev.error !== "no-speech" && ev.error !== "aborted") again("마이크 오류: " + ev.error); };
+      rec.onend = () => { if (!done) judge(); };
+      timer = setTimeout(() => { try { rec.stop(); } catch (e) {} setTimeout(() => judge(), 600); }, 9000);
+      try { rec.start(); } catch (e) { again("마이크를 시작할 수 없어요."); }
+    }, 450);
   });
   (async () => {
     const dur = (txt, ms) => ms + txt.split(/\s+/).length * 450;
@@ -3200,8 +3216,7 @@ function lessonItem() {
     speak(r.w, .8); await wait(1900); if (!alive()) return;
     $("#lsK").textContent = "뜻: " + (k.m || ""); msg(""); await wait(1900); if (!alive()) return;
     await mic(r.w, "단어를"); if (!alive()) return; $("#lsB").innerHTML = "";
-    $("#lsS").hidden = false; msg("📖 문장을 들어 봐요!"); speak(r.s); await wait(dur(r.s, 1200)); if (!alive()) return;
-    $("#lsT").hidden = false; $("#lsT").textContent = k.s || ""; msg(""); await wait(2600); if (!alive()) return;
+    $("#lsS").hidden = false; $("#lsT").hidden = false; $("#lsT").textContent = k.s || ""; msg("📖 문장을 들어 봐요!"); speak(r.s); await wait(dur(r.s, 1200) + 500); if (!alive()) return; msg("");
     await mic(r.s, "문장을"); if (!alive()) return; $("#lsB").innerHTML = "";
     if (++L.i >= L.rows.length) { msg("🎉 오늘의 학습 끝! 이제 퀴즈로 확인해요."); btn("퀴즈 시작 ▶", () => lessonEnd(true), "primary"); }
     else lessonItem();
