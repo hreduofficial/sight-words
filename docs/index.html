@@ -4510,7 +4510,7 @@ function renderBrand() {
     if (done) return; done = true; cancelAnimationFrame(raf); removeEventListener("resize", size); removeEventListener("resize", sizeD); dc.style.display = flash.style.display = "none";
     dark.style.display = cv.style.display = hw.style.display = logo.style.display = "none"; iv.classList.add("final"); halve();
   };
-  const T = { hero: 1700, heroEnd: 3200, wink: 999999, winkEnd: 5700, fly: 5200, flyEnd: 6000, logo: 6300, logoEnd: 8300, final: 8300 };
+  const T = { hero: 1700, heroEnd: 3200, wink: 999999, winkEnd: 5700, fly: 5200, flyEnd: 6000, logo: 6300, logoEnd: 7800, final: 7800 };
   const flash = document.createElement("div"); flash.style.cssText = "position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:4"; iv.appendChild(flash);
   const dc = document.createElement("canvas"); dc.style.cssText = "position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3"; iv.appendChild(dc); const dx = dc.getContext("2d"); const DU = []; const sizeD = () => { dc.width = W * dpr; dc.height = H * dpr; }; sizeD(); addEventListener("resize", sizeD);
   const t0 = performance.now(); let last = t0;
