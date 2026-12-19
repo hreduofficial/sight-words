@@ -3238,7 +3238,7 @@ function lessonItem() {
     const judge = () => {
       if (done) return; fin(); try { rec.abort(); } catch (e) {}
       const pct = Math.round(best * 100);
-      if (best >= .5) { sfx("ok", 3); skip.remove(); if (rp) rp.remove(); msg(`🎉 잘 읽었어요! (${pct}%)`); btn("Next ▶", () => res(pct), "primary"); }
+      if (best >= .2) { sfx("ok", 3); skip.remove(); if (rp) rp.remove(); msg(`🎉 잘 읽었어요! (${pct}%)`); btn("Next ▶", () => res(pct), "primary"); }
       else again(pct > 0 ? `조금만 더! 다시 읽어 볼까요? (${pct}%)` : "소리가 안 들렸어요. 마이크를 확인하고 다시 해 볼까요?");
     };
     const startRec = () => {
@@ -3248,7 +3248,7 @@ function lessonItem() {
       rec.onresult = ev => {
         const r0 = ev.results[ev.results.length - 1];
         for (const alt of r0) best = Math.max(best, scoreOf(tw, micWords(alt.transcript)));
-        if (best >= .5 || r0.isFinal) judge();
+        if (best >= .2 || r0.isFinal) judge();
       };
       rec.onerror = ev => { if (done) return; if (ev.error === "not-allowed" || ev.error === "service-not-allowed") again("마이크를 허용해 주세요 (주소창 왼쪽 자물쇠 → 마이크 허용)"); else if (ev.error !== "no-speech" && ev.error !== "aborted") again("마이크 오류: " + ev.error); };
       rec.onend = () => { if (!done) judge(); };
