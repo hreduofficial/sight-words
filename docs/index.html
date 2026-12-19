@@ -4507,11 +4507,12 @@ function renderBrand() {
   const P = Array.from({ length: 70 }, () => mk(true));
   const ease = t => t * t * (3 - 2 * t), clamp = x => Math.max(0, Math.min(1, x));
   const finish = () => {
-    if (done) return; done = true; cancelAnimationFrame(raf); removeEventListener("resize", size);
+    if (done) return; done = true; cancelAnimationFrame(raf); removeEventListener("resize", size); removeEventListener("resize", sizeD); dc.style.display = flash.style.display = "none";
     dark.style.display = cv.style.display = hw.style.display = logo.style.display = "none"; iv.classList.add("final"); halve();
   };
   const T = { hero: 1700, heroEnd: 3200, wink: 999999, winkEnd: 5700, fly: 5200, flyEnd: 6000, logo: 6300, logoEnd: 8300, final: 8300 };
   const flash = document.createElement("div"); flash.style.cssText = "position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:4"; iv.appendChild(flash);
+  const dc = document.createElement("canvas"); dc.style.cssText = "position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3"; iv.appendChild(dc); const dx = dc.getContext("2d"); const DU = []; const sizeD = () => { dc.width = W * dpr; dc.height = H * dpr; }; sizeD(); addEventListener("resize", sizeD);
   const t0 = performance.now(); let last = t0;
   /* intro song (WebAudio): original with lyrics 0-8s, then a lyric-free instrumental that loops (8.4s-56s) until Start */
   const LS = 8.4, LE = 56;
@@ -4569,6 +4570,22 @@ function renderBrand() {
       const pf = ease(lin); dark.style.opacity = String(1 - pf); cv.style.opacity = String(1 - pf);
     }
     { const q = t - T.fly; flash.style.opacity = q >= 0 && q < 450 ? String(q < 90 ? q / 90 : 1 - (q - 90) / 360) : "0"; }
+    // dust + wind kicked up under Haru's running feet
+    dx.setTransform(dpr, 0, 0, dpr, 0, 0); dx.clearRect(0, 0, W, H);
+    if (t >= T.hero && t < T.flyEnd + 200) {
+      const r = hero.getBoundingClientRect(), ir = iv.getBoundingClientRect(), fx = r.left - ir.left + r.width / 2, fy = r.bottom - ir.top - r.height * .06, k = Math.max(.15, Math.min(1.4, r.height / (H * .6)));
+      const n = t < T.fly ? 3 : 2;
+      for (let i = 0; i < n; i++) {
+        const dir = Math.random() < .5 ? -1 : 1;
+        DU.push({ k: 0, x: fx + (Math.random() - .5) * r.width * .4, y: fy + (Math.random() - .5) * 8 * k, vx: dir * (60 + Math.random() * 160) * k, vy: -(10 + Math.random() * 40) * k, r: (10 + Math.random() * 16) * k, life: .55 + Math.random() * .5, a: 0, wind: Math.random() < .35, s: k });
+      }
+    }
+    for (let i = DU.length - 1; i >= 0; i--) {
+      const p = DU[i]; p.k += dt / p.life; if (p.k >= 1) { DU.splice(i, 1); continue; }
+      p.x += p.vx * dt; p.y += p.vy * dt; const al = (1 - p.k);
+      if (p.wind) { dx.strokeStyle = `rgba(255,255,255,${al * .55})`; dx.lineWidth = Math.max(1, 2.4 * p.s); dx.beginPath(); dx.moveTo(p.x, p.y); dx.lineTo(p.x - Math.sign(p.vx) * (40 + 90 * p.s) * (1 - p.k * .3), p.y); dx.stroke(); }
+      else { const rr = p.r * (1 + p.k * 2.6); const g = dx.createRadialGradient(p.x, p.y, 0, p.x, p.y, rr); g.addColorStop(0, `rgba(235,225,205,${al * .55})`); g.addColorStop(1, "rgba(235,225,205,0)"); dx.fillStyle = g; dx.beginPath(); dx.arc(p.x, p.y, rr, 0, 6.2832); dx.fill(); }
+    }
     hw.style.opacity = String(ho); hw.style.transform = `translate(${hx}px,${hy}px) scale(${hs})`;
     // HR Edu n Tech logo flash
     if (t >= T.logo) {
