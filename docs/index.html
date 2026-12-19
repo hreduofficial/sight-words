@@ -1,6 +1,31 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <style>body{margin:0}[hidden]{display:none!important}</style>
+<style id="vintro">
+#mosaIntro{position:fixed;inset:0;z-index:9999;overflow:hidden;display:grid;place-items:center;background:radial-gradient(120% 90% at 50% 30%,#3cc7b6 0%,#1a8f81 55%,#0e6d62 100%);color:#fff;font-family:var(--f-display);transition:opacity .45s ease,transform .45s ease}
+#mosaIntro.out{opacity:0;transform:scale(1.06);pointer-events:none}
+#mosaIntro .mi-stars i{position:absolute;width:var(--s);height:var(--s);left:var(--x);top:var(--y);background:#fff;clip-path:polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%);opacity:0;animation:miTw 2.4s ease-in-out var(--d) infinite}
+@keyframes miTw{0%,100%{opacity:0;transform:scale(.4) rotate(0)}50%{opacity:.95;transform:scale(1) rotate(45deg)}}
+#mosaIntro .mi-stage{position:relative;display:grid;justify-items:center;gap:min(1.2vh,10px);padding:0 16px 8vh;text-align:center}
+#mosaIntro .mi-haru{height:clamp(110px,min(30vh,52vw),250px);aspect-ratio:281/300;background-repeat:no-repeat;background-size:3000% 100%;animation:flyFr 3s steps(30) infinite,miFlyIn 1.5s cubic-bezier(.3,1.2,.5,1) both,miBob 2.6s ease-in-out 1.5s infinite;filter:drop-shadow(0 14px 10px rgba(0,40,35,.35))}
+@keyframes miFlyIn{0%{transform:translate(-70vw,-30vh) rotate(-18deg) scale(.5);opacity:0}60%{opacity:1}100%{transform:none}}
+@keyframes miBob{0%,100%{translate:0 0}50%{translate:0 -10px}}
+#mosaIntro .mi-word{display:flex;gap:.04em;font-size:clamp(52px,min(17vw,14vh),128px);line-height:1;letter-spacing:.02em;text-shadow:0 .06em 0 #0b5a51,0 .12em .2em rgba(0,0,0,.25)}
+#mosaIntro .mi-word b{font-weight:400;display:inline-block;animation:miDrop .6s cubic-bezier(.3,1.6,.5,1) both}
+#mosaIntro .mi-word b:nth-child(1){animation-delay:.7s;color:#ffd34d}#mosaIntro .mi-word b:nth-child(2){animation-delay:.85s;color:#fff}#mosaIntro .mi-word b:nth-child(3){animation-delay:1s;color:#ff9ccc}#mosaIntro .mi-word b:nth-child(4){animation-delay:1.15s;color:#9fd2ff}
+@keyframes miDrop{0%{transform:translateY(-60vh) scale(.6);opacity:0}70%{transform:translateY(6%) scale(1.08,.92);opacity:1}100%{transform:none;opacity:1}}
+#mosaIntro .mi-num{font-size:clamp(60px,min(22vw,17vh),168px);line-height:1;color:#ffd34d;font-variant-numeric:tabular-nums;text-shadow:0 .05em 0 #c47a00,0 .1em .25em rgba(0,0,0,.3);opacity:0;animation:miPop .5s cubic-bezier(.3,1.6,.5,1) 1.35s both}
+#mosaIntro .mi-num.done{animation:miBoom .55s cubic-bezier(.3,1.6,.5,1) both}
+@keyframes miPop{from{opacity:0;transform:scale(.3)}to{opacity:1;transform:none}}
+@keyframes miBoom{0%{transform:scale(1)}40%{transform:scale(1.22) rotate(-4deg)}100%{transform:none;opacity:1}}
+#mosaIntro .mi-sub{font-family:inherit;font-size:clamp(15px,min(4.4vw,3vh),24px);opacity:0;animation:miPop .5s ease 3s both;letter-spacing:.04em}
+#mosaIntro .mi-sub small{display:block;font-size:.72em;opacity:.85;margin-top:4px;font-family:system-ui,sans-serif;letter-spacing:.12em}
+#mosaIntro .mi-next{position:absolute;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));display:inline-flex;align-items:center;gap:8px;font-family:var(--f-display);font-size:clamp(18px,min(5vw,3.4vh),26px);color:#0e6d62;background:#fff;border:0;border-radius:999px;padding:.55em 1.2em .55em 1.35em;box-shadow:0 6px 0 #0a5249,0 10px 20px rgba(0,0,0,.25);cursor:pointer;opacity:0;animation:miPop .45s ease 1.6s both,miNudge 1.6s ease-in-out 3.2s infinite}
+#mosaIntro .mi-next:active{transform:translateY(4px);box-shadow:0 2px 0 #0a5249}
+#mosaIntro .mi-next:focus-visible{outline:4px solid #ffd34d;outline-offset:3px}
+@keyframes miNudge{0%,100%{translate:0 0}50%{translate:6px 0}}
+@media (prefers-reduced-motion:reduce){#mosaIntro *{animation-duration:.01s!important;animation-delay:0s!important;animation-iteration-count:1!important}}
+</style>
 <title>Sight Words For Everyone</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -2887,7 +2912,7 @@ function show(v) {
   document.body.classList.toggle("focus", v === "quiz" || v === "play");
   document.body.classList.toggle("planv", v === "plan");
   document.body.classList.toggle("homev", v === "home" || v === "games" || v === "stickers" || v === "result");   // study/game: hide the big title + tabs so it fits one screen
-  if (v === "login") { $("#who").textContent = "닉네임을 쓰고 들어가요"; $("#switchBtn").hidden = true; $("#homeTopBtn").hidden = true; renderLogin(); AUDIO.play("login"); scrollTo({ top: 0 }); return; }
+  if (v === "login") { $("#who").textContent = "닉네임을 쓰고 들어가요"; $("#switchBtn").hidden = true; $("#homeTopBtn").hidden = true; renderLogin(); mosaIntro(); AUDIO.play("login"); scrollTo({ top: 0 }); return; }
   $$(".tab").forEach(t => t.setAttribute("aria-selected", String(t.dataset.v === v || (v === "quiz" || v === "result") && t.dataset.v === "home" || v === "play" && t.dataset.v === "games")));
   if (v === "games") renderGames();
   if (v === "home") renderHome();
@@ -2998,6 +3023,23 @@ function loadRoster(cb) {
 const nkey = n => String(n).replace(/\s+/g, "").toLowerCase();
 const maskName = s => { const c = Array.from(String(s || "").trim()); return !c.length ? "" : c.length === 1 ? c[0] + "XX" : c.length === 2 ? c[0] + "X" + c[1] : c[0] + "X".repeat(c.length - 2) + c[c.length - 1]; };
 function recentNames() { try { return JSON.parse(LS.get("msw.recent") || "[]"); } catch (e) { return []; } }
+/* MOSA 1000 intro before the login screen (once per page load) */
+let introSeen = false;
+function mosaIntro() {
+  if (introSeen || document.getElementById("mosaIntro")) return; introSeen = true;
+  const ov = document.createElement("div"); ov.id = "mosaIntro"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-label", "MOSA 1000 시작 화면");
+  const st = Array.from({ length: 18 }, () => `<i style="--x:${(Math.random() * 96).toFixed(1)}%;--y:${(Math.random() * 92).toFixed(1)}%;--s:${(8 + Math.random() * 16).toFixed(0)}px;--d:${(Math.random() * 2.4).toFixed(2)}s"></i>`).join("");
+  ov.innerHTML = `<div class="mi-stars" aria-hidden="true">${st}</div><div class="mi-stage"><i class="mi-haru" role="img" aria-label="하루" style="background-image:url(${HARU_FLY})"></i><div class="mi-word" aria-label="MOSA"><b>M</b><b>O</b><b>S</b><b>A</b></div><div class="mi-num" aria-label="1000">0</div><div class="mi-sub">Sight Words For Everyone<small>SIGHT WORDS 학습 프로그램</small></div></div><button type="button" class="mi-next">Next <span aria-hidden="true">▶</span></button>`;
+  document.body.appendChild(ov); document.body.style.overflow = "hidden";
+  const num = ov.querySelector(".mi-num"), t0 = performance.now() + 1450, dur = 1400;
+  const tick = now => { if (!ov.isConnected) return; const k = Math.min(1, Math.max(0, (now - t0) / dur)); num.textContent = Math.round(1000 * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(tick); else num.classList.add("done"); };
+  requestAnimationFrame(tick);
+  const btn = ov.querySelector(".mi-next");
+  const close = () => { if (ov.classList.contains("out")) return; try { sfx("coin"); } catch (e) {} ov.classList.add("out"); document.removeEventListener("keydown", key); document.body.style.overflow = ""; setTimeout(() => { ov.remove(); const inp = document.getElementById("loginName"); if (inp && !matchMedia("(pointer: coarse)").matches) try { inp.focus(); } catch (e) {} }, 460); };
+  const key = e => { if (e.key === "Enter" || e.key === " " || e.key === "Escape") { e.preventDefault(); close(); } };
+  btn.onclick = close; document.addEventListener("keydown", key);
+  setTimeout(() => { try { btn.focus({ preventScroll: true }); } catch (e) {} }, 50);
+}
 function renderLogin(msg) {
   const box = $("#loginBox");
   const rec = recentNames();
