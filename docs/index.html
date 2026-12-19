@@ -3095,8 +3095,7 @@ function renderPlan() {
     box.innerHTML = `${haru}<div class="pl-h">${esc(nick)} 친구, 오늘의 학습!</div><div class="pl-sub">오늘은 여기까지 같이 해 봐요 💪</div>
       <div class="pl-card"><div class="pl-step">${a.step === b.step ? a.step : a.step + " → " + b.step}</div><div class="pl-half">${half}</div>
       <div class="pl-meta">No.${a.n}~${b.n} · ${pi.n}문장</div></div>
-      <button class="btn primary pl-go" id="plGo">▶ 오늘의 학습 시작</button>
-      <div class="pl-free"><button class="btn small" id="plFree">자유롭게 공부하기</button></div>`;
+      <button class="btn primary pl-go" id="plGo">▶ 오늘의 학습 시작</button>`;
   }
   const lvs = RG_LV.filter(levelCleared), cur = RG[Math.min(ACAD.plan ? ACAD.plan.pos : 0, RG.length - 1)];
   let lh = lvs.map(lv => `<div class="chip lvdone done">${lvLabel(lv)} 전체<span class="stamp">CLEAR</span></div>`).join("");
@@ -3104,7 +3103,7 @@ function renderPlan() {
   if (curLv) lh += RG_STEPS.filter(x => x.startsWith(curLv + "-")).map(x => `<div class="chip ${stepCleared(x) ? "done" : x === cur.step && pi.n > 0 ? "cur" : ""}">${x}${stepCleared(x) ? '<span class="stamp">CLEAR</span>' : ""}</div>`).join("");
   box.insertAdjacentHTML("beforeend", `<div class="pl-list"><h3>🏅 나의 진도</h3><div class="pl-chips">${lh}</div></div>`);
   const go = $("#plGo"); if (go) go.onclick = () => { sfx("start"); startPlan(); };
-  $("#plFree").onclick = () => show("home");
+  if ($("#plFree")) $("#plFree").onclick = () => show("home");
 }
 function startPlan() {
   const pi = planInfo(); if (pi.n <= 0) return;
