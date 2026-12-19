@@ -3274,7 +3274,6 @@ function lessonItem() {
       sayWordInSentence(r.w); await wait(1700); if (!alive()) return;
       if (k === 0) $("#lsK").textContent = "뜻: " + (kk.m || "");
     }
-    speakKo((kk.m || "").replace(/[~]/g, "")); await wait(1900); if (!alive()) return;
     msg("다 들었으면 Check를 눌러요!");
     await new Promise(res => btn("Check ▶", res, "primary")); if (!alive()) return; $("#lsB").innerHTML = "";
     $("#lesson").classList.add("ls-sm"); $("#lsS").hidden = false; $("#lsT").hidden = false; $("#lsT").textContent = k.s || ""; msg("📖 문장을 들어 봐요!"); speak(r.s); await wait(dur(r.s, 1200) + 500); if (!alive()) return; msg("");
