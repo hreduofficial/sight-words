@@ -3522,7 +3522,9 @@ function micStart() {
     const target = micWords(it.e.s); let best = null;
     for (const alt of ev.results[0]) { const sc = micScore(target, micWords(alt.transcript)); if (!best || sc.pct > best.pct) best = sc; }
     const html = it.e.s.split(/\s+/).map(w => { const k = micWords(w)[0]; const i = k ? target.indexOf(k) : -1; return `<span style="color:${k && best.hit[target.indexOf(k)] ? "#12a150" : "#d8322b"};font-weight:800">${esc(w)}</span>`; }).join(" ");
-    const pct = Math.round(best.pct * 100), pass = best.pct >= .8;
+    const SWq = String(it.e.w || "").toLowerCase().replace(/[^a-z0-9']/g, ""), ALTq = { a: ["a", "uh", "ah", "eh", "ay"], i: ["i", "eye", "ai"], to: ["to", "two", "too", "2"], for: ["for", "four", "4", "fore"], you: ["you", "u", "ew"], are: ["are", "r", "our"], one: ["one", "1", "won"], of: ["of", "off", "uv"], the: ["the", "thee", "da", "thuh", "tha", "duh"], and: ["and", "an", "n"] };
+    let gotWq = false; for (const alt of ev.results[0]) { if (micWords(alt.transcript).some(h => h === SWq || (ALTq[SWq] || []).includes(h))) gotWq = true; }
+    const pct = gotWq ? Math.round(40 + 60 * best.pct) : Math.round(best.pct * 100), pass = pct >= 40;
     let msg = pass ? `🎉 잘 읽었어요! (${pct}%)` : `조금만 더! 빨간 단어를 다시 읽어 볼까요? (${pct}%)`;
     if (pass && !it.micDone) { it.micDone = true; const pts = 5 * boostMul(); S.xp += pts; Q.pts += pts; save(); renderTop(); sfx("ok", 3); msg += ` <b>+${pts}점</b>`; }
     fb.innerHTML = `<div class="micmsg">${html}<br>${msg}</div>`;
