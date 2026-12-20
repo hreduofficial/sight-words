@@ -3251,7 +3251,7 @@ function lessonItem() {
   function lsList() {
     const a = L.rows[0], b = L.rows[L.rows.length - 1], tot = RG.length;
     $("#lsP").innerHTML = `오늘 진도 <b>${a.step === b.step ? a.step : a.step + "~" + b.step}</b> · No.${a.n}~${b.n} · 지금 <b>${L.i + 1}/${L.rows.length}번째</b><br>교재 전체 <b>${a.n - 1 + L.i + 1}</b> / ${tot} (${Math.round((a.n - 1 + L.i + 1) / tot * 1000) / 10}%)`;
-    $("#lsL").innerHTML = L.rows.map((x, j) => { const s = L.sc[j]; return `<div class="ls-chip ${j < L.i ? "done" : j === L.i ? "cur" : ""}"><b>${esc(x.w)}</b><small>${j <= L.i ? `문장 ${sc(s.s)}` : "대기"}</small></div>`; }).join("");
+    $("#lsL").innerHTML = L.rows.map((x, j) => { const s = L.sc[j]; return `<div class="ls-chip ${j < L.i ? "done" : j === L.i ? "cur" : ""}"><b>${esc(x.w)}</b><small>${j <= L.i ? `문장 ${sc(s.s)}${s.f ? " · Fail ×" + s.f : ""}` : "대기"}</small></div>`; }).join("");
     const c = $("#lsL .cur"); if (c && c.scrollIntoView) c.scrollIntoView({ block: "nearest", inline: "center" });
   }
   lsList();
@@ -3268,8 +3268,8 @@ function lessonItem() {
     if (!MIC_OK) { msg("이 브라우저는 음성 인식이 안 돼요. 소리 내어 따라 읽어 봐요!"); btn("Next ▶", () => res(null), "primary nx"); return; }
     try { speechSynthesis.cancel(); AUDIO.stopVoice(); } catch (e) {}
     AUDIO.hush(true);
-    const tw = micWords(target); let rec = null, done = false, best = 0, timer = 0;
-    const fin = () => { done = true; clearTimeout(timer); AUDIO.hush(false); };
+    const tw = micWords(target); let rec = null, done = false, best = 0, timer = 0, auto = false, cd = 0;
+    const fin = () => { done = true; clearTimeout(timer); clearInterval(cd); AUDIO.hush(false); };
     let rp = null;
     const skip = btn("Skip ▶", () => { fin(); try { rec.abort(); } catch (e) {} res(null); });
     const again = h => { fin(); skip.remove(); if (rp) rp.remove(); msg(h); btn("🎤 Try again", () => mic(target, label).then(res)); btn("Next ▶", () => res(Math.round(best * 100)), "primary nx"); };
@@ -3277,6 +3277,7 @@ function lessonItem() {
       if (done) return; fin(); try { rec.abort(); } catch (e) {}
       const pct = Math.round(best * 100);
       if (best >= .4) { praise(); skip.remove(); if (rp) rp.remove(); msg(`🎉 잘 읽었어요! (${pct}%)`); btn("Next ▶", () => res(pct), "primary nx"); }
+      else if (auto && LSN) { const L = LSN, i = L.i, t = L.tok; L.sc[i].f = (L.sc[i].f || 0) + 1; L.sc[i].s = pct; skip.remove(); if (rp) rp.remove(); sfx("bad"); msg(`❌ Fail (${pct}%) — 이 문장 다시 도전해요!`); lsList(); setTimeout(() => { if (LSN === L && L.tok === t) lessonItem(); }, 1800); }
       else again(pct > 0 ? `조금만 더! 다시 읽어 볼까요? (${pct}%)` : "소리가 안 들렸어요. 마이크를 확인하고 다시 해 볼까요?");
     };
     const startRec = () => {
@@ -3294,7 +3295,9 @@ function lessonItem() {
       try { rec.start(); } catch (e) { again("마이크를 시작할 수 없어요."); }
     };
     msg(`REPEAT 버튼을 누르고 ${label} 따라 읽어요!`);
-    rp = btn("🎤 REPEAT", () => { rp.remove(); msg("🎤 마이크 준비 중…"); setTimeout(startRec, 450); }, "primary");
+    const go = isAuto => { if (done) return; auto = isAuto; clearInterval(cd); rp.remove(); msg("🎤 마이크 준비 중…"); setTimeout(startRec, 450); };
+    rp = btn("🎤 REPEAT", () => go(false), "primary");
+    { let n = 3; rp.firstChild.textContent = "🎤 REPEAT (3)"; cd = setInterval(() => { if (done || !LSN) return clearInterval(cd); n--; if (n <= 0) go(true); else rp.firstChild.textContent = "🎤 REPEAT (" + n + ")"; }, 1000); }
     rp.insertAdjacentHTML("beforeend", '<i class="rp-hand">👇</i>'); $("#lsB").prepend(rp);
   });
   (async () => {
