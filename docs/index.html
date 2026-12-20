@@ -1439,7 +1439,15 @@ body.planv #homeTopBtn{display:none!important}
 #lesson>.ls-sp{position:fixed;width:22px;height:22px;background:#fff;clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%);pointer-events:none;animation:lsTw 2.4s ease-in-out infinite alternate;z-index:0}
 #lesson .ls-bar{background:rgba(255,255,255,.35)!important}
 #lesson .ls-prog{color:#fff!important;text-shadow:0 1px 3px rgba(0,60,50,.45)}
-#lesson .ls-prog b{color:var(--yellow,#ffcd4a)!important}
+#lesson .ls-prog{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:900px;text-shadow:none}
+#lesson .lp-b{background:rgba(255,255,255,.96);border-radius:14px;box-shadow:0 4px 0 rgba(14,109,98,.55);padding:5px 14px 6px;min-width:84px;text-align:center;line-height:1.15;color:#0e6d62}
+#lesson .lp-b small{display:block;font-size:11px;font-weight:800;color:#6b8a85;letter-spacing:.02em}
+#lesson .lp-b b{display:block;font-size:20px;font-weight:900;color:#0e6d62!important}
+#lesson .lp-b b em,#lesson .lp-b span{font-style:normal;font-size:12px;color:#6b8a85;font-weight:800}
+#lesson .lp-b.hl{background:#ffcd4a;box-shadow:0 4px 0 #c99a1d}#lesson .lp-b.hl small{color:#7a5a00}#lesson .lp-b.hl b{color:#3b2a00!important}
+#lesson .lp-b.wd{background:#ff0a8a;box-shadow:0 4px 0 #b00662}#lesson .lp-b.wd small{color:#ffd3e9}#lesson .lp-b.wd b{color:#fff!important;font-size:24px}
+#lesson .lp-b.rt{background:#0e6d62;box-shadow:0 4px 0 #084a42}#lesson .lp-b.rt small{color:#9fe0d4}#lesson .lp-b.rt b{color:#ffcd4a!important}
+@media (max-width:480px){#lesson .ls-prog{gap:5px}#lesson .lp-b{padding:3px 8px 4px;min-width:0;flex:1 1 30%;border-radius:11px}#lesson .lp-b small{font-size:9px}#lesson .lp-b b{font-size:15px}#lesson .lp-b.wd b{font-size:17px}}
 #lesson .ls-top{width:100%;max-width:760px;display:flex;align-items:center;gap:10px;margin-bottom:8px}
 #lesson .ls-bar{flex:1;height:12px;border-radius:9px;background:#d9e6f2;overflow:hidden}
 #lesson .ls-bar i{display:block;height:100%;background:var(--pink);border-radius:9px;transition:width .4s}
@@ -1451,7 +1459,7 @@ body.planv #homeTopBtn{display:none!important}
 #fsBtn{font-size:22px;padding:13px 24px;box-shadow:0 4px 0 #0e2236;bottom:14px;right:14px}
 @media (max-width:640px){#fsBtn{font-size:15px;padding:7px 13px;bottom:8px;right:8px}}
 #lesson .ls-prog{width:100%;max-width:760px;text-align:center;font-size:16px;font-weight:700;color:#456;margin-bottom:6px;line-height:1.5}
-#lesson .ls-prog b{color:var(--pink)}
+
 #lesson .ls-list{width:100%;max-width:760px;display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-bottom:10px}
 #lesson .ls-chip{background:#fff;border:2px solid #d9e6f2;border-radius:12px;padding:4px 10px;text-align:center;line-height:1.2}
 #lesson .ls-chip b{display:block;font-size:17px;color:#1d3b5c}
@@ -3250,7 +3258,10 @@ function lessonItem() {
   const sc = v => v == null ? "–" : v + "%";
   function lsList() {
     const a = L.rows[0], b = L.rows[L.rows.length - 1], tot = RG.length;
-    $("#lsP").innerHTML = `오늘 진도 <b>${a.step === b.step ? a.step : a.step + "~" + b.step}</b> · No.${a.n}~${b.n} · 지금 <b>${L.i + 1}/${L.rows.length}번째</b><br>교재 전체 <b>${a.n - 1 + L.i + 1}</b> / ${tot} (${Math.round((a.n - 1 + L.i + 1) / tot * 1000) / 10}%)`;
+    let att = 0, ok = 0; L.sc.forEach(x => { const f = x.f || 0; if (x.s != null && x.s >= 40) { att += f + 1; ok++; } else if (x.s != null) att += f || 1; });
+    const rate = att ? Math.round(ok / att * 100) + "%" : "–", cs = L.sc[L.i], cw = cs.s == null ? "–" : cs.s + "%", gp = Math.round((a.n - 1 + L.i + 1) / tot * 1000) / 10;
+    const pb = (t, v, c) => `<div class="lp-b ${c || ""}"><small>${t}</small><b>${v}</b></div>`;
+    $("#lsP").innerHTML = pb("오늘 진도", a.step === b.step ? a.step : a.step + "~" + b.step) + pb("범위", `No.${a.n}~${b.n}`) + pb("지금", `${L.i + 1}<em>/${L.rows.length}</em>`, "hl") + pb("오늘의 사이트워드", esc(L.rows[L.i].w), "wd") + pb("이 문장 점수", cw, "sc") + pb("성공률", rate, "rt") + pb("교재 전체", `${a.n - 1 + L.i + 1}<em>/${tot}</em> <span>${gp}%</span>`, "tt");
     $("#lsL").innerHTML = L.rows.map((x, j) => { const s = L.sc[j]; return `<div class="ls-chip ${j < L.i ? "done" : j === L.i ? "cur" : ""}"><b>${esc(x.w)}</b><small>${j <= L.i ? `문장 ${sc(s.s)}${s.f ? " · Fail ×" + s.f : ""}` : "대기"}</small></div>`; }).join("");
     const c = $("#lsL .cur"); if (c && c.scrollIntoView) c.scrollIntoView({ block: "nearest", inline: "center" });
   }
