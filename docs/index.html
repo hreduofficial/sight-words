@@ -3307,7 +3307,16 @@ function lessonAward(L) {
 function lessonStart() {
   const pi = planInfo(); if (pi.n <= 0) return;
   LSN = { rows: RG.slice(pi.from, pi.to), i: 0, tok: 0, from: pi.from }; LSN.sc = LSN.rows.map(() => ({ w: null, s: null }));
-  $("#lesson").hidden = false; AUDIO.play("lesson"); lessonItem();
+  $("#lesson").hidden = false; AUDIO.play("lesson");
+  // ask for the microphone once, up front (the browser remembers "허용"), so the prompt never pops up in the middle of a sentence
+  const go = () => lessonItem();
+  try {
+    if (MIC_OK && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+      const ask = () => { toast("🎤 마이크 사용을 '허용'해 주세요! (한 번만 누르면 돼요)"); return navigator.mediaDevices.getUserMedia({ audio: true }).then(st => st.getTracks().forEach(t => t.stop())).catch(() => {}); };
+      if (navigator.permissions && navigator.permissions.query) navigator.permissions.query({ name: "microphone" }).then(r => r.state === "prompt" ? ask().then(go) : go()).catch(() => go());
+      else go();
+    } else go();
+  } catch (e) { go(); }
 }
 function lessonItem() {
   $("#lesson").classList.remove("ls-sm");
