@@ -3580,6 +3580,7 @@ $("#sayBtn").onclick = () => { $("#sayBtn").classList.remove("nudge"); sayCurren
 $("#hintBtn").onclick = () => {
   const it = Q.items[Q.i]; if (it.answered || it.hint) return;
   it.hint = true; $("#hintBtn").disabled = true;
+  { const loss = Math.min(5, S.xp || 0); S.xp -= loss; Q.pts -= loss; save(); renderTop(); floatPts($("#hintBtn"), "-5"); sfx("bad"); }
   const wrong = $$("#qAnswers .ans").filter(b => b.dataset.w !== it.e.w);
   shuffle(wrong).slice(0, 2).forEach(b => { b.disabled = true; b.classList.add("elim"); });
   sfx("hint");
@@ -3609,7 +3610,6 @@ function answer(btn) {
     let pts = it.retry ? 5 : 10;
     const comboB = Math.min(Q.combo - 1, 10) * 2; pts += comboB;
     const fast = secs < 4 && !it.hint; if (fast) pts += 5;
-    if (it.hint) pts -= 5;
     pts = Math.max(pts, 1) * boostMul();
     Q.pts += pts; const before = levelOf(S.xp); S.xp += pts;
     if (blank) { blank.classList.add("filled"); }
