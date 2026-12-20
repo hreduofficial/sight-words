@@ -3653,7 +3653,10 @@ function answer(btn) {
     if (levelOf(S.xp) > before) setTimeout(levelUpCelebrate, 400);
     if (S.settings.tts) setTimeout(() => speak(it.listen ? en.w : en.s), 350);
     micEnable(it);
-    setTimeout(() => { if (Q && Q.items[Q.i] === it && !it.mic) next(); }, MIC_OK ? (S.settings.tts ? 5200 : 4200) : (S.settings.tts ? 2300 : 1300));
+    if (MIC_OK && !it.listen && it.e.s) {   // read-aloud is available: let the student choose (read it, or press Next)
+      const fb = $("#qFeedback"); fb.insertAdjacentHTML("beforeend", `<div style="margin-top:10px;text-align:center"><button class="btn small" id="nextBtn">Next ▶</button></div>`);
+      $("#nextBtn").onclick = next;
+    } else setTimeout(() => { if (Q && Q.items[Q.i] === it && !it.mic) next(); }, MIC_OK ? (S.settings.tts ? 5200 : 4200) : (S.settings.tts ? 2300 : 1300));
   } else {
     p.wrong++; p.box = 0; S.streak = 0; Q.combo = 0;
     btn.classList.add("wrong");
