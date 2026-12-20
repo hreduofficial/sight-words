@@ -3310,7 +3310,7 @@ function lessonItem() {
       rec.onresult = ev => {
         const r0 = ev.results[ev.results.length - 1];
         for (const alt of r0) best = Math.max(best, scoreOf(tw, micWords(alt.transcript)));
-        if (best >= .4 || r0.isFinal) judge();
+        if (best >= .7 || r0.isFinal) judge();
       };
       rec.onerror = ev => { if (done) return; if (ev.error === "not-allowed" || ev.error === "service-not-allowed") again("마이크를 허용해 주세요 (주소창 왼쪽 자물쇠 → 마이크 허용)"); else if (ev.error !== "no-speech" && ev.error !== "aborted") again("마이크 오류: " + ev.error); };
       rec.onend = () => { if (!done) judge(); };
