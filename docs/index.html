@@ -1748,7 +1748,7 @@ const HARU = { stand: "data:image/webp;base64,UklGRhZZAABXRUJQVlA4WAoAAAAQAAAAOA
 /* ===== Audio: original chiptune-style BGM per page + game SFX, all synthesized with WebAudio (no files, no lyrics) ===== */
 const AUDIO = (function () {
   let ac = null, master, musicBus, sfxBus, noiseBuf;
-  const st = { music: true, sfx: true, vol: .7, track: null, want: null, unlocked: false };
+  const st = { music: true, sfx: true, vol: .25, track: null, want: null, unlocked: false };
   const NOTE = { C: 0, "C#": 1, Db: 1, D: 2, "D#": 3, Eb: 3, E: 4, F: 5, "F#": 6, Gb: 6, G: 7, "G#": 8, Ab: 8, A: 9, "A#": 10, Bb: 10, B: 11 };
   const hz = n => { const m = /^([A-G][#b]?)(\d)$/.exec(n); return 440 * Math.pow(2, (NOTE[m[1]] + (+m[2] + 1) * 12 - 69) / 12); };
   const CH = { // chord tones
@@ -2473,15 +2473,16 @@ function distractors(word) {
 const DEFAULT_SET = "Dolch 프리프라이머 (40)";
 function normState(x) {
   if (!x || !x.set) {
-    x = { name: "", xp: 0, set: null, words: {}, badges: [], rounds: 0, bestStreak: 0, streak: 0, settings: { size: 10, mode: "smart", sound: true, tts: true, music: true, vol: .7 } };
+    x = { name: "", xp: 0, set: null, words: {}, badges: [], rounds: 0, bestStreak: 0, streak: 0, settings: { size: 10, mode: "smart", sound: true, tts: true, music: true, vol: .25 } };
     x.set = rgSet("SW1-1");
   }
   if (!x.v2) { x.v2 = 1; if (x.set.name === DEFAULT_SET) x.set = rgSet("SW1-1"); }
   if (!x.set.key) x.set = rgSet("SW1-1");
   else if (!x.set.words) { try { x.set = rgSet(x.set.key); } catch (e) { x.set = rgSet("SW1-1"); } }
   x.words = x.words || {}; x.badges = x.badges || []; x.streak = x.streak || 0; x.settings = x.settings || {};
-  const d = { size: 10, mode: "smart", sound: true, tts: true, music: true, vol: .7 };
+  const d = { size: 10, mode: "smart", sound: true, tts: true, music: true, vol: .25 };
   for (const k in d) if (x.settings[k] === undefined) x.settings[k] = d[k];
+  try { const dv = localStorage.getItem("msw.vol2"); x.settings.vol = dv === null ? .25 : Math.max(0, Math.min(1, +dv)); } catch (e) { x.settings.vol = .25; }   // volume is per device (default 25%)
   return x;
 }
 let S = normState(null);
@@ -2891,7 +2892,7 @@ function speakSeq(parts, opt = {}) {
       if (typeof part === "number") { setTimeout(nextPart, part); return; }
       const u = new SpeechSynthesisUtterance(part);
       u.lang = VOICE ? VOICE.lang : "en-US"; if (VOICE) u.voice = VOICE;
-      u.rate = opt.rate || .92; u.pitch = opt.pitch || 1.04; u.volume = Math.min(1, ((S.settings && S.settings.vol !== undefined) ? S.settings.vol : .7) / .7);
+      u.rate = opt.rate || .92; u.pitch = opt.pitch || 1.04; u.volume = Math.min(1, ((S.settings && S.settings.vol !== undefined) ? S.settings.vol : .25) / .7);
       u.onstart = () => AUDIO.duck(true);
       u.onend = nextPart; u.onerror = () => AUDIO.duck(false);
       speechSynthesis.speak(u);
@@ -2940,7 +2941,7 @@ function planSfx() {
   if (S.settings.sound === false || Date.now() - planSfxAt < 3000) return; planSfxAt = Date.now();
   try {
     if (!planSfxEl) planSfxEl = new Audio(PLAN_SFX);
-    planSfxEl.currentTime = 0; planSfxEl.volume = Math.max(.2, Math.min(1, (S.settings.vol === undefined ? .7 : S.settings.vol) * 1.2));
+    planSfxEl.currentTime = 0; planSfxEl.volume = Math.max(.2, Math.min(1, (S.settings.vol === undefined ? .25 : S.settings.vol) * 1.2));
     const pr = planSfxEl.play(); if (pr && pr.catch) pr.catch(() => {});
   } catch (e) {}
 }
@@ -4602,7 +4603,7 @@ function renderBrand() {
   const t0 = performance.now(); let last = t0;
   /* intro song (WebAudio): original with lyrics 0-8s, then a lyric-free instrumental that loops (8.4s-56s) until Start */
   const LS = 8.4, LE = 56;
-  const songVol = f => Math.max(0, Math.min(1, (S.settings.vol === undefined ? .7 : S.settings.vol) * 1.08)) * f;
+  const songVol = f => Math.max(0, Math.min(1, (S.settings.vol === undefined ? .25 : S.settings.vol) * 1.08)) * f;
   let halved = false, started = false, ac = null, gain = null, src = null, buf = null;
   const song = {};
   const posNow = () => { const e = (performance.now() - t0) / 1000; return e < LE ? e : LS + ((e - LS) % (LE - LS)); };
@@ -4700,14 +4701,14 @@ if (ACAD.on) apiGet({ action: "brand" }).then(r => {
 /* ---------- boot ---------- */
 S.streak = S.streak || 0;
 if (S.settings.music === undefined) S.settings.music = true;
-if (S.settings.vol === undefined) S.settings.vol = .7;
+if (S.settings.vol === undefined) S.settings.vol = .25;
 (function () {
   const bar = $("#brandBar"); bar.style.position = "relative";
   const pop = document.createElement("div"); pop.id = "volPop"; pop.hidden = true;
   pop.innerHTML = '🔈<input type="range" min="0" max="100" aria-label="음량"><span>🔊</span>';
   bar.appendChild(pop); const inp = pop.querySelector("input");
-  $("#volBtn").onclick = e => { e.stopPropagation(); inp.value = Math.round((S.settings.vol === undefined ? .7 : S.settings.vol) * 100); pop.hidden = !pop.hidden; };
-  inp.oninput = () => { S.settings.vol = inp.value / 100; $("#volBtn").textContent = S.settings.vol === 0 ? "🔇" : "🔊"; save(); AUDIO.unlock(); applyAudio(); };
+  $("#volBtn").onclick = e => { e.stopPropagation(); inp.value = Math.round((S.settings.vol === undefined ? .25 : S.settings.vol) * 100); pop.hidden = !pop.hidden; };
+  inp.oninput = () => { S.settings.vol = inp.value / 100; try { localStorage.setItem("msw.vol2", String(S.settings.vol)); } catch (e) {} $("#volBtn").textContent = S.settings.vol === 0 ? "🔇" : "🔊"; save(); AUDIO.unlock(); applyAudio(); };
   document.addEventListener("click", e => { if (!pop.contains(e.target)) pop.hidden = true; });
 })();
 $("#musicBtn").onclick = () => { S.settings.music = !S.settings.music; save(); AUDIO.unlock(); applyAudio(); sfx("toggle"); toast(S.settings.music ? "🎵 배경음악 켜짐" : "🔇 배경음악 꺼짐"); };
