@@ -1395,6 +1395,9 @@ body.homev .lvl{flex-wrap:wrap}
 }
 </style>
 <style id="vpin">.login-row #loginPin{flex:1 1 0;-webkit-text-security:disc}.login-row #loginPin:not(:placeholder-shown){letter-spacing:.2em}@media (max-width:480px){.login-row #loginPin{flex:1 1 auto}}<style id="vbrand">.brand-logos .lg.custom{height:clamp(26px,3.4vw,46px);width:auto;max-width:100%;flex:0 1 auto;object-fit:contain;object-position:left center}#brandLogos .lg[alt="HREDU n TECH"]{height:clamp(15px,2.2vw,28px);width:auto;flex:0 1 auto;max-width:100%}#brandName[hidden]{display:none!important}</style></style>
+<style id="vmic">#micBtn.nudge{animation:sayNudge .75s ease-in-out infinite;border-color:#ff0a8a!important;color:#ff0a8a;font-weight:900;box-shadow:0 0 0 4px rgba(255,10,138,.25),0 0 18px rgba(255,205,74,.9)}
+#micTip{position:fixed;z-index:95;background:#ff0a8a;color:#fff;border-radius:18px;padding:12px 18px;font:800 17px/1.4 var(--f-fun,inherit);text-align:center;box-shadow:0 8px 26px rgba(0,0,0,.3);animation:inpop .35s cubic-bezier(.2,1.4,.4,1);cursor:pointer}
+#micTip b{color:#ffe36a;font-size:20px}#micTip:after{content:"";position:absolute;left:50%;bottom:-9px;margin-left:-9px;border:9px solid transparent;border-bottom:0;border-top-color:#ff0a8a}</style>
 <style id="vidle">
 #idleNudge{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;background:rgba(30,20,60,.28)}
 #idleNudge .in-box{background:#fff;border-radius:24px;padding:22px 26px;max-width:min(420px,88vw);text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.25);animation:inpop .35s cubic-bezier(.2,1.4,.4,1)}
@@ -3528,11 +3531,16 @@ function micReset() {
   try { if (micRec) { micRec.onresult = micRec.onerror = micRec.onend = null; micRec.abort(); } } catch (e) {}
   micRec = null;
   const b = $("#micBtn"); if (!b) return;
-  b.hidden = !MIC_OK; b.disabled = true; b.textContent = "🎤 읽어 보기 (+5점)";
+  b.classList.remove("nudge"); { const o = $("#micTip"); if (o) o.remove(); } b.hidden = !MIC_OK; b.disabled = true; b.textContent = "🎤 읽어 보기 (+5점)";
 }
 function micEnable(it) {
   const b = $("#micBtn"); if (!b || !MIC_OK || it.listen || !it.e.s) return;
-  b.disabled = false;
+  b.disabled = false; b.classList.add("nudge");
+  const old = $("#micTip"); if (old) old.remove();
+  const r = b.getBoundingClientRect(), t = document.createElement("div"); t.id = "micTip";
+  t.innerHTML = "🎤 읽어 보기를 하면<br><b>Level 점수 5점</b>을 더 받을 수 있어!";
+  document.body.appendChild(t); t.style.left = Math.max(10, Math.min(innerWidth - t.offsetWidth - 10, r.left + r.width / 2 - t.offsetWidth / 2)) + "px"; t.style.top = Math.max(10, r.top - t.offsetHeight - 14) + "px";
+  t.onclick = () => t.remove(); setTimeout(() => t.remove(), 4500); sfx("hint");
 }
 const micWords = t => String(t || "").toLowerCase().replace(/[’']/g, "'").replace(/[^a-z0-9' ]+/g, " ").split(/\s+/).filter(Boolean);
 function micScore(target, heard) {
@@ -3542,7 +3550,7 @@ function micScore(target, heard) {
 }
 function micStart() {
   const it = Q && Q.items[Q.i]; if (!it || !it.answered || !MIC_OK) return;
-  it.mic = true; try { speechSynthesis.cancel(); } catch (e) {}
+  it.mic = true; try { speechSynthesis.cancel(); } catch (e) {} { const o = $("#micTip"); if (o) o.remove(); $("#micBtn").classList.remove("nudge"); }
   const fb = $("#qFeedback"), b = $("#micBtn"); b.disabled = true;
   const rec = micRec = new SR(); rec.lang = "en-US"; rec.interimResults = false; rec.maxAlternatives = 3; rec.continuous = false;
   fb.innerHTML = `<div class="micmsg">🎤 듣고 있어요… 문장을 크게 읽어 보세요!<br><small>${esc(it.e.s)}</small></div>`;
