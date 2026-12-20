@@ -988,6 +988,13 @@ body.homev .lvl{flex-wrap:wrap}
 .buycard .brow{display:flex;gap:8px;justify-content:center;margin-top:6px}
 .gstat.coinhit{animation:gpop .4s}
 .gstat{position:relative}
+.ls-award{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);z-index:9100;background:#fff;border-radius:26px;padding:26px 44px;text-align:center;box-shadow:0 14px 50px rgba(0,0,0,.35);animation:lsAw .6s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes lsAw{from{transform:translate(-50%,-50%) scale(.3);opacity:0}}
+.ls-award .la-t{font:900 26px var(--f-display);color:#0e6d62}.ls-award .la-r{font:800 22px var(--f-display);margin:6px 0}.ls-award .la-r b{color:#ff0a8a;font-size:40px}
+.ls-award .la-c{display:flex;align-items:center;justify-content:center;gap:10px;font:900 44px var(--f-display);color:#e0a000;min-height:56px}.ls-award .la-c svg{width:48px;height:48px}
+.ls-coinpill{position:fixed;right:24px;top:80px;z-index:9101;display:flex;align-items:center;gap:8px;background:#ffcd4a;border-radius:999px;padding:6px 18px;font:900 24px var(--f-display);color:#5a3d00;box-shadow:0 4px 14px rgba(0,0,0,.3)}.ls-coinpill svg{width:30px;height:30px}
+.ls-coinpill.bump{animation:lsBump .3s}@keyframes lsBump{50%{transform:scale(1.25)}}
+.ls-fly{position:fixed;z-index:9102;width:28px;height:28px;transition:transform .75s cubic-bezier(.5,0,.8,.6);pointer-events:none}.ls-fly svg{width:28px;height:28px}
 .coinfly{position:absolute;left:50%;top:-6px;transform:translateX(-50%);font-family:var(--f-display);color:#e0a000;font-size:16px;white-space:nowrap;pointer-events:none;animation:coinFly .9s ease-out forwards}
 @keyframes coinFly{to{transform:translate(-50%,-26px);opacity:0}}
 @keyframes fadeIn{from{opacity:0}}
@@ -3258,8 +3265,32 @@ function speakKo(txt) {
 function lessonEnd(toQuiz) {
   if (!LSN) return; LSN.tok = -1; try { speechSynthesis.cancel(); AUDIO.stopVoice(); } catch (e) {}
   try { if (micRec) { micRec.onresult = micRec.onerror = micRec.onend = null; micRec.abort(); } } catch (e) {} micRec = null;
-  $("#lesson").hidden = true; LSN = null;
+  document.querySelectorAll(".ls-aw").forEach(x => x.remove()); $("#lesson").hidden = true; LSN = null;
   if (toQuiz) startPlan(); else AUDIO.play("plan");
+}
+function lessonAward(L) {
+  let att = 0, ok = 0; L.sc.forEach(x => { const f = x.f || 0; if (x.s != null && x.s >= 40) { att += f + 1; ok++; } else att += f || 1; });
+  const rate = att ? Math.round(ok / att * 100) : 0, coins = rate >= 100 ? 20 : rate >= 50 ? 10 : 0;
+  const box = document.createElement("div"); box.className = "ls-award";
+  box.innerHTML = `<div class="la-t">🏆 듣고 따라하기 시상</div><div class="la-r">성공률 <b>${rate}%</b></div><div class="la-c">${coins ? `${COIN_SVG}<b>+${coins}</b>` : "성공률 50% 이상이면 코인을 받아요!"}</div>`;
+  const pill = document.createElement("div"); pill.className = "ls-coinpill"; pill.innerHTML = `${COIN_SVG}<b>${S.coins || 0}</b>`;
+  const les = document.body; pill.classList.add("ls-aw"); box.classList.add("ls-aw"); les.appendChild(pill); les.appendChild(box);
+  if (!coins) { sfx("bad"); return; }
+  if (rate >= 100) { try { sfx("ok", 3); } catch (e) {} }
+  const tgt = pill.getBoundingClientRect(), src = box.querySelector(".la-c svg") ? box.querySelector(".la-c svg").getBoundingClientRect() : box.getBoundingClientRect();
+  const n = Math.min(coins, 20); let got = 0;
+  const per = coins / n;
+  for (let k = 0; k < n; k++) setTimeout(() => {
+    const c = document.createElement("div"); c.className = "ls-fly ls-aw"; c.innerHTML = COIN_SVG;
+    c.style.left = (src.left + src.width / 2 - 14) + "px"; c.style.top = (src.top + src.height / 2 - 14) + "px"; les.appendChild(c);
+    requestAnimationFrame(() => { c.style.transform = `translate(${tgt.left + tgt.width / 2 - src.left - src.width / 2}px,${tgt.top + tgt.height / 2 - src.top - src.height / 2}px) scale(.7)`; });
+    setTimeout(() => {
+      c.remove(); got = Math.min(coins, Math.round(per * (k + 1)));
+      pill.querySelector("b").textContent = (S.coins || 0) + got; pill.classList.remove("bump"); void pill.offsetWidth; pill.classList.add("bump");
+      sfx("coin");
+      if (k === n - 1) { S.coins = (S.coins || 0) + coins; save(); renderTop(); }
+    }, 750);
+  }, 900 + k * (rate >= 100 ? 110 : 160));
 }
 function lessonStart() {
   const pi = planInfo(); if (pi.n <= 0) return;
@@ -3350,7 +3381,7 @@ function lessonItem() {
     fillSen(dur(r.s, 700)); speak(r.s); await wait(dur(r.s, 1200) + 500); if (!alive()) return;
     msg("📖 한 번 더! 이번엔 해석과 함께"); $("#lsT").hidden = false; $("#lsT").style.animation = "lsFade 1s ease both"; fillSen(dur(r.s, 700)); speak(r.s); await wait(dur(r.s, 1200) + 400); if (!alive()) return; msg("");
     L.sc[L.i].s = await mic(r.s, "문장을"); if (!alive()) return; lsList(); $("#lsB").innerHTML = "";
-    if (++L.i >= L.rows.length) { msg("🎉 오늘의 학습 끝! 이제 퀴즈로 확인해요."); btn("퀴즈 시작 ▶", () => lessonEnd(true), "primary nx"); }
+    if (++L.i >= L.rows.length) { msg("🎉 오늘의 학습 끝! 이제 퀴즈로 확인해요."); lessonAward(L); btn("퀴즈 시작 ▶", () => lessonEnd(true), "primary nx"); }
     else lessonItem();
   })();
 }
