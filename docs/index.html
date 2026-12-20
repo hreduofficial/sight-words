@@ -1483,8 +1483,8 @@ body.planv #homeTopBtn{display:none!important}
 #lesson .ls-ko{font-size:34px;font-weight:800;color:var(--pink);min-height:36px;margin-top:4px}
 #lesson .ls-sen{display:inline-block;font-size:58px;font-weight:900;padding:2px 16px 4px;border-radius:14px;background:linear-gradient(transparent 62%,#fff1a8 62%);text-shadow:0 2px 0 rgba(0,0,0,.06);margin-top:10px;font-weight:800;color:#1d3b5c;margin-top:6px;line-height:1.3}
 #lesson .ls-sen b{color:var(--pink)}
-#lesson .ls-sen.fill{background:linear-gradient(#ffe45c,#ffe45c) left bottom/100% 100% no-repeat,linear-gradient(transparent 62%,#fff1a8 62%);animation:lsFill var(--fd,2.5s) ease-in-out both}
-@keyframes lsFill{from{background-size:100% 0%,100% 100%}to{background-size:100% 100%,100% 100%}}
+#lesson .ls-sen.fill{background:linear-gradient(#ffe45c,#ffe45c) left top/100% 100% no-repeat,linear-gradient(transparent 62%,#fff1a8 62%);animation:lsFill var(--fd,2.5s) linear both}
+@keyframes lsFill{from{background-size:0% 100%,100% 100%}to{background-size:100% 100%,100% 100%}}
 #lesson .ls-word{display:none}
 #lesson .ls-sen b{color:#ff0a8a;font-size:1.12em;background:#ffe3f1;border-radius:10px;padding:0 8px;box-shadow:0 3px 0 #ff0a8a;animation:lsWp 1.1s ease-in-out infinite alternate}
 @keyframes lsWp{from{transform:scale(1)}to{transform:scale(1.08)}}
@@ -1916,6 +1916,8 @@ const AUDIO = (function () {
     badge(t) { [784, 988, 1175, 1568].forEach((f, i) => { osc(sfxBus, "sine", f, t + i * .07, .5, .1, { r: .6 }); osc(sfxBus, "sine", f * 2, t + i * .07, .3, .03, { r: .3 }); }); noise(sfxBus, t, .6, .03, "highpass", 8000); },
     levelup(t) { const s = [523, 659, 784, 1047, 784, 1047, 1319]; s.forEach((f, i) => osc(sfxBus, "square", f, t + i * .08, i === s.length - 1 ? .5 : .1, .09, { r: i === s.length - 1 ? .6 : .12, lp: 4000 })); kickFx(t + .56); },
     end(t) { [392, 523, 659, 784, 1047].forEach((f, i) => osc(sfxBus, "square", f, t + i * .1, .15, .08, { r: .2, lp: 3500 })); osc(sfxBus, "triangle", 1047, t + .5, .7, .12, { r: .8, vib: 6 }); },
+    count(t) { osc(sfxBus, "triangle", 740, t, .13, .16, { r: .09, lp: 3000 }); osc(sfxBus, "sine", 1480, t, .08, .05, { r: .06, lp: 4000 }); },
+    dingdong(t) { osc(sfxBus, "sine", 1319, t, .5, .22, { r: .45, lp: 5000 }); osc(sfxBus, "sine", 2638, t, .3, .06, { r: .25, lp: 6000 }); osc(sfxBus, "sine", 988, t + .28, .6, .22, { r: .55, lp: 5000 }); osc(sfxBus, "sine", 1976, t + .28, .35, .06, { r: .3, lp: 6000 }); },
     heart(t) { osc(sfxBus, "square", 880, t, .07, .07, { r: .03, lp: 2800 }); osc(sfxBus, "square", 587, t + .1, .16, .07, { r: .1, lp: 2400 }); },
     coin(t) { osc(sfxBus, "square", 988, t, .06, .05, { r: .04, lp: 3200 }); osc(sfxBus, "square", 1319, t + .07, .16, .05, { r: .12, lp: 3200 }); },
     blip(t, k = 0) { osc(sfxBus, "triangle", 620 + (k % 4) * 45, t, .035, .045, { r: .03, lp: 2600 }); },
@@ -3316,9 +3318,9 @@ function lessonItem() {
       try { rec.start(); } catch (e) { again("마이크를 시작할 수 없어요."); }
     };
     msg(`REPEAT 버튼을 누르고 ${label} 따라 읽어요!`);
-    const go = isAuto => { if (done) return; auto = isAuto; clearInterval(cd); rp.remove(); msg("🎤 마이크 준비 중…"); setTimeout(startRec, 450); };
+    const go = isAuto => { if (done) return; auto = isAuto; clearInterval(cd); rp.remove(); msg("🎤 마이크 준비 중…"); sfx("dingdong"); setTimeout(startRec, 800); };
     rp = btn("🎤 REPEAT", () => go(false), "primary");
-    { let n = 3; rp.firstChild.textContent = "🎤 REPEAT (3)"; cd = setInterval(() => { if (done || !LSN) return clearInterval(cd); n--; if (n <= 0) go(true); else rp.firstChild.textContent = "🎤 REPEAT (" + n + ")"; }, 1000); }
+    { let n = 3; rp.firstChild.textContent = "🎤 REPEAT (3)"; sfx("count"); cd = setInterval(() => { if (done || !LSN) return clearInterval(cd); n--; if (n <= 0) go(true); else { rp.firstChild.textContent = "🎤 REPEAT (" + n + ")"; sfx("count"); } }, 1000); }
     rp.insertAdjacentHTML("beforeend", '<i class="rp-hand">👇</i>'); $("#lsB").prepend(rp);
   });
   (async () => {
