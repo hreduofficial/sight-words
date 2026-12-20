@@ -3303,7 +3303,7 @@ function lessonItem() {
     const fin = () => { done = true; clearTimeout(timer); clearTimeout(sil); clearInterval(cd); AUDIO.hush(false); };
     let rp = null;
     const skip = btn("Skip ▶", () => { fin(); try { rec.abort(); } catch (e) {} res(null); });
-    const again = h => { fin(); skip.remove(); if (rp) rp.remove(); msg(h); btn("🎤 Try again", () => mic(target, label).then(res)); btn("Next ▶", () => res(Math.round(best * 100)), "primary nx"); };
+    const again = h => { fin(); skip.remove(); if (rp) rp.remove(); msg(h); btn("🔊 Listen again", () => { fillSen(700 + r.s.split(/\s+/).length * 450); speak(r.s); }); btn("🎤 Try again", () => mic(target, label).then(res)); btn("Next ▶", () => res(Math.round(best * 100)), "primary nx"); };
     const judge = () => {
       if (done) return; fin(); try { rec.abort(); } catch (e) {}
       const pct = Math.round(best * 100);
