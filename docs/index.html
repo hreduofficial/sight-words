@@ -3296,19 +3296,20 @@ function lessonItem() {
     if (!MIC_OK) { msg("이 브라우저는 음성 인식이 안 돼요. 소리 내어 따라 읽어 봐요!"); btn("Next ▶", () => res(null), "primary nx"); return; }
     try { speechSynthesis.cancel(); AUDIO.stopVoice(); } catch (e) {}
     AUDIO.hush(true);
-    const tw = micWords(target); let rec = null, done = false, best = 0, timer = 0, auto = false, cd = 0, gotW = false;
+    const tw = micWords(target); let rec = null, done = false, best = 0, timer = 0, sil = 0, auto = false, cd = 0, gotW = false, gotLast = false;
+    const lastTw = tw[tw.length - 1], hasLast = hw => lastTw && hw.some(h => h === lastTw || near(lastTw, h));
     const SW = norm(r.w).toLowerCase(), ALT = { a: ["a", "uh", "ah", "eh", "ay"], i: ["i", "eye", "ai"], to: ["to", "two", "too"], of: ["of", "off", "uv"], the: ["the", "thee", "da", "thuh", "tha", "duh"], and: ["and", "an", "n"] };
     const hasW = hw => hw.some(h => h === SW || near(SW, h) || (ALT[SW] || []).includes(h));
-    const fin = () => { done = true; clearTimeout(timer); clearInterval(cd); AUDIO.hush(false); };
+    const fin = () => { done = true; clearTimeout(timer); clearTimeout(sil); clearInterval(cd); AUDIO.hush(false); };
     let rp = null;
     const skip = btn("Skip ▶", () => { fin(); try { rec.abort(); } catch (e) {} res(null); });
     const again = h => { fin(); skip.remove(); if (rp) rp.remove(); msg(h); btn("🎤 Try again", () => mic(target, label).then(res)); btn("Next ▶", () => res(Math.round(best * 100)), "primary nx"); };
     const judge = () => {
       if (done) return; fin(); try { rec.abort(); } catch (e) {}
       const pct = Math.round(best * 100);
-      if (gotW) { praise(); skip.remove(); if (rp) rp.remove(); msg(`🎉 잘 읽었어요! (${pct}%)`); btn("Next ▶", () => res(pct), "primary nx"); }
-      else if (auto && LSN) { const miss = best > 0 && !gotW; const L = LSN, i = L.i, t = L.tok; L.sc[i].f = (L.sc[i].f || 0) + 1; L.sc[i].s = pct; skip.remove(); if (rp) rp.remove(); sfx("bad"); msg(miss ? `❌ Fail — 사이트워드 "${r.w}"가 안 들렸어요. 다시 도전해요!` : `❌ Fail (${pct}%) — 이 문장 다시 도전해요!`); lsList(); setTimeout(() => { if (LSN === L && L.tok === t) lessonItem(); }, 1800); }
-      else again(best > 0 && !gotW ? `사이트워드 "${r.w}"를 또렷하게 읽어 주세요!` : pct > 0 ? `조금만 더! 다시 읽어 볼까요? (${pct}%)` : "소리가 안 들렸어요. 마이크를 확인하고 다시 해 볼까요?");
+      if (gotW || best >= .4) { praise(); skip.remove(); if (rp) rp.remove(); msg(`🎉 잘 읽었어요! (${pct}%)`); btn("Next ▶", () => res(pct), "primary nx"); }
+      else if (auto && LSN) { const miss = best > 0; const L = LSN, i = L.i, t = L.tok; L.sc[i].f = (L.sc[i].f || 0) + 1; L.sc[i].s = pct; skip.remove(); if (rp) rp.remove(); sfx("bad"); msg(miss ? `❌ Fail (${pct}%) — 사이트워드 "${r.w}"가 안 들렸어요. 다시 도전해요!` : `❌ Fail (${pct}%) — 이 문장 다시 도전해요!`); lsList(); setTimeout(() => { if (LSN === L && L.tok === t) lessonItem(); }, 1800); }
+      else again(best > 0 ? `사이트워드 "${r.w}"를 또렷하게 읽어 주세요!` : pct > 0 ? `조금만 더! 다시 읽어 볼까요? (${pct}%)` : "소리가 안 들렸어요. 마이크를 확인하고 다시 해 볼까요?");
     };
     const startRec = () => {
       if (done || !LSN) return;
@@ -3316,12 +3317,14 @@ function lessonItem() {
       msg(`🎤 ${label} 크게 따라 읽어 보세요!`); $("#lsM").classList.add("listen");
       rec.onresult = ev => {
         const r0 = ev.results[ev.results.length - 1];
-        for (const alt of r0) { const hw = micWords(alt.transcript); best = Math.max(best, scoreOf(tw, hw)); if (hasW(hw)) gotW = true; }
-        if ((best >= .7 && gotW) || r0.isFinal) judge();
+        for (const alt of r0) { const hw = micWords(alt.transcript); best = Math.max(best, scoreOf(tw, hw)); if (hasW(hw)) gotW = true; if (hasLast(hw)) gotLast = true; }
+        if (gotLast || r0.isFinal) return judge();   // the last word of the sentence was heard -> decide now
+        clearTimeout(sil); sil = setTimeout(judge, 3000);   // 3 seconds without new speech -> decide
       };
+      rec.onspeechstart = () => { clearTimeout(sil); };
       rec.onerror = ev => { if (done) return; if (ev.error === "not-allowed" || ev.error === "service-not-allowed") again("마이크를 허용해 주세요 (주소창 왼쪽 자물쇠 → 마이크 허용)"); else if (ev.error !== "no-speech" && ev.error !== "aborted") again("마이크 오류: " + ev.error); };
       rec.onend = () => { if (!done) judge(); };
-      timer = setTimeout(() => { try { rec.stop(); } catch (e) {} setTimeout(() => judge(), 600); }, 9000);
+      sil = setTimeout(judge, 4500); timer = setTimeout(() => { try { rec.stop(); } catch (e) {} setTimeout(() => judge(), 600); }, 15000);
       try { rec.start(); } catch (e) { again("마이크를 시작할 수 없어요."); }
     };
     msg(`REPEAT 버튼을 누르고 ${label} 따라 읽어요!`);
