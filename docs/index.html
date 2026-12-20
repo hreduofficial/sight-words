@@ -3313,7 +3313,7 @@ function lessonItem() {
     let att = 0, ok = 0; L.sc.forEach(x => { const f = x.f || 0; if (x.s != null && x.s >= 40) { att += f + 1; ok++; } else if (x.s != null) att += f || 1; });
     const rate = att ? Math.round(ok / att * 100) + "%" : "–", cs = L.sc[L.i], cw = cs.s == null ? "–" : cs.s + "%", gp = Math.round((a.n - 1 + L.i + 1) / tot * 1000) / 10;
     const pb = (t, v, c) => `<div class="lp-b ${c || ""}"><small>${t}</small><b>${v}</b></div>`;
-    $("#lsP").innerHTML = pb("오늘 진도", a.step === b.step ? a.step : a.step + "~" + b.step) + pb("범위", `No.${a.n}~${b.n}`) + pb("지금", `${L.i + 1}<em>/${L.rows.length}</em>`, "hl") + pb("오늘의 사이트워드", esc(L.rows[L.i].w), "wd") + pb("이 문장 점수", cw, "sc") + pb("성공률", rate, "rt") + pb("교재 전체", `${a.n - 1 + L.i + 1}<em>/${tot}</em> <span>${gp}%</span>`, "tt");
+    $("#lsP").innerHTML = pb("오늘 진도", a.step === b.step ? a.step : a.step + "~" + b.step) + pb("범위", `No.${a.n}~${b.n}`) + pb("지금", `${L.i + 1}<em>/${L.rows.length}</em>`, "hl") + pb("사이트워드", esc(L.rows[L.i].w), "wd") + pb("이 문장 점수", cw, "sc") + pb("성공률", rate, "rt") + pb("교재 전체", `${a.n - 1 + L.i + 1}<em>/${tot}</em> <span>${gp}%</span>`, "tt");
     $("#lsL").innerHTML = L.rows.map((x, j) => { const s = L.sc[j]; return `<div class="ls-chip ${j < L.i ? "done" : j === L.i ? "cur" : ""}"><b>${esc(x.w)}</b><small>${j <= L.i ? `문장 ${sc(s.s)}${s.f ? " · Fail ×" + s.f : ""}` : "대기"}</small></div>`; }).join("");
     const c = $("#lsL .cur"); if (c && c.scrollIntoView) c.scrollIntoView({ block: "nearest", inline: "center" });
   }
