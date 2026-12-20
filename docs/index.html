@@ -1429,6 +1429,7 @@ body.homev .lvl{flex-wrap:wrap}
   body.in-login:not(.fitmeasure) #v-login>.panel,body.planv:not(.fitmeasure) #v-plan>.panel{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center}
 }
 </style>
+<style id="vnudge">.ans.elim{opacity:.4;text-decoration:line-through;text-decoration-thickness:3px;text-decoration-color:#ff0a8a}#sayBtn.nudge{animation:sayNudge .75s ease-in-out infinite;border-color:#ff0a8a!important;color:#ff0a8a;font-weight:900}@keyframes sayNudge{0%,100%{transform:scale(1);box-shadow:0 0 0 0 rgba(255,10,138,0);background:#fff}50%{transform:scale(1.14);box-shadow:0 0 16px 5px rgba(255,10,138,.55);background:#ffe3f1}}</style>
 <style id="vlegal">.legal{margin:14px 6px 4px;padding-top:10px;border-top:1px solid #cfd8d6;text-align:center;color:#5b6b69;font:500 12px/1.5 var(--f-num,system-ui)}.legal p{margin:2px 0}.legal b{color:#0e6d62}@media (max-width:480px){.legal{font-size:10px}}#volBtn{position:static;flex:none;border:2px solid rgba(255,255,255,.55);background:rgba(255,255,255,.14);color:#fff;border-radius:999px;padding:4px 9px;font-size:16px;cursor:pointer;line-height:1.2;margin-right:6px}#volPop{position:absolute;right:10px;top:52px;z-index:50;background:#0e6d62;border:2px solid rgba(255,255,255,.6);border-radius:14px;padding:10px 14px;display:flex;align-items:center;gap:8px;color:#fff;font-weight:800}#volPop[hidden]{display:none}#volPop input{width:140px}</style>
 <style id="vchars">
 #v-plan{position:relative}
@@ -3452,6 +3453,8 @@ function ask() {
   coach("stand", Q.combo >= 2 ? `<span class="combo">🔥 ${Q.combo} combo</span> Keep going!` : (Q.i === 0 ? `${S.name ? esc(S.name) + ", " : ""}ready? ` : "") + PROMPTS[Math.floor(Math.random() * PROMPTS.length)]);
   if (en.s) prefetchClip("S|" + en.s);
   if (it.listen) setTimeout(() => speak(en.w, .8), 250);
+  else setTimeout(() => { if (Q && Q.items[Q.i] === it && !it.answered) speak(en.s); }, 500);   // read the quiz sentence once at the start
+  $("#sayBtn").classList.add("nudge");   // blink the listen button to invite a click
 }
 
 /* idle nudge: if nothing is answered for a while, one popup + two sparkling choices (answer + a look-alike) */
@@ -3532,12 +3535,12 @@ function sayCurrent() {
   if (it.listen) return speak(it.e.w, .8);
   speak(it.e.s);   // always read the whole sentence naturally, sight word included
 }
-$("#sayBtn").onclick = sayCurrent;
+$("#sayBtn").onclick = () => { $("#sayBtn").classList.remove("nudge"); sayCurrent(); };
 $("#hintBtn").onclick = () => {
   const it = Q.items[Q.i]; if (it.answered || it.hint) return;
   it.hint = true; $("#hintBtn").disabled = true;
   const wrong = $$("#qAnswers .ans").filter(b => b.dataset.w !== it.e.w);
-  shuffle(wrong).slice(0, 2).forEach(b => { b.disabled = true; b.style.opacity = .3; });
+  shuffle(wrong).slice(0, 2).forEach(b => { b.disabled = true; b.classList.add("elim"); });
   sfx("hint");
   speak(it.e.w, .8);
 };
@@ -3552,7 +3555,7 @@ document.addEventListener("keydown", e => {
 
 function answer(btn) {
   const it = Q.items[Q.i]; if (it.answered) return;
-  it.answered = true; idleClear();
+  it.answered = true; idleClear(); $("#sayBtn").classList.remove("nudge");
   const en = it.e, ok = btn.dataset.w === en.w, secs = (performance.now() - it.t0) / 1000;
   const p = prog(en.w); p.seen++;
   $$("#qAnswers .ans").forEach(b => { b.disabled = true; if (ok && b.dataset.w === en.w) b.classList.add("right"); });
