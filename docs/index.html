@@ -1541,7 +1541,7 @@ body.planv #homeTopBtn{display:none!important}
 #intro .intro-fly{height:clamp(130px,26vh,230px);margin:0 auto -6px;filter:drop-shadow(0 12px 10px rgba(0,0,0,.25))}
 #intro .intro-fly{aspect-ratio:342/300;background-size:900% 100%;animation:flyFr9 1.62s steps(9) infinite,bob 2.4s ease-in-out infinite}
 @keyframes flyFr9{to{background-position:112.5% 0}}
-#intro .in-title{font-family:var(--f-fun);margin:0;font-size:clamp(64px,15vh,130px);line-height:1;letter-spacing:2px;text-shadow:0 5px 0 rgba(10,80,70,.65)}
+#intro .in-title{font-family:var(--f-fun);margin:0;font-size:min(clamp(64px,15vh,130px),20vw);white-space:nowrap;line-height:1;letter-spacing:2px;text-shadow:0 5px 0 rgba(10,80,70,.65)}
 #intro .in-num{font-family:var(--f-fun);font-size:clamp(70px,18vh,150px);line-height:.95;color:#ffd24a;text-shadow:0 6px 0 #d18c0e,0 12px 14px rgba(0,0,0,.2)}
 #intro .in-sub{font-family:var(--f-fun);font-size:clamp(20px,3.4vh,32px);margin-top:12px}
 #intro .in-ko{font-size:clamp(13px,2.2vh,18px);letter-spacing:3px;opacity:.9;margin-top:4px}
@@ -1586,12 +1586,12 @@ html body #rgSel{max-width:340px!important;min-width:12em}
 </style>
 
 <canvas id="fx"></canvas>
-<div id="intro" role="dialog" aria-label="MOSA 1000"><i class="sp" style="left:12%;top:18%"></i><i class="sp" style="left:80%;top:12%;animation-delay:.7s"></i><i class="sp" style="left:70%;top:46%;animation-delay:1.4s;width:20px;height:20px"></i><i class="sp" style="left:22%;top:62%;animation-delay:2s"></i><i class="sp" style="left:88%;top:70%;animation-delay:.3s"></i>
+<div id="intro" role="dialog" aria-label="MOSAPOP 1000"><i class="sp" style="left:12%;top:18%"></i><i class="sp" style="left:80%;top:12%;animation-delay:.7s"></i><i class="sp" style="left:70%;top:46%;animation-delay:1.4s;width:20px;height:20px"></i><i class="sp" style="left:22%;top:62%;animation-delay:2s"></i><i class="sp" style="left:88%;top:70%;animation-delay:.3s"></i>
 <div class="in-dark" id="introDark"></div><canvas id="introWords"></canvas>
 <div class="in-herow" id="introHeroW"><i class="resfly in-hero" id="introHero"></i></div>
 <img class="in-logo" id="introLogo" alt="HREDU n TECH">
 <div class="in-in"><i class="resfly intro-fly" id="introFly"></i>
-<h1 class="in-title"><span style="color:#ffd24a">M</span><span style="color:#fff">O</span><span style="color:#ff9ccd">S</span><span style="color:#a8d4ff">A</span></h1>
+<h1 class="in-title"><span style="color:#ffd24a">M</span><span style="color:#fff">O</span><span style="color:#ff9ccd">S</span><span style="color:#a8d4ff">A</span><span style="color:#ffd24a">P</span><span style="color:#fff">O</span><span style="color:#ff9ccd">P</span></h1>
 <div class="in-num">1000</div><div class="in-sub">Sight Words For Everyone</div><div class="in-ko">HR Edu n Tech SIGHT WORDS 학습 프로그램</div>
 <button id="introGo" type="button">Let's Go! ▶</button></div>
 <button class="in-skip" id="introSkip" type="button">Skip ›</button></div>
