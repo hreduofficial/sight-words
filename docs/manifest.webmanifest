@@ -1,0 +1,14 @@
+{
+  "name": "MOSAPOP 모사팝",
+  "short_name": "모사팝",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0e6d62",
+  "theme_color": "#0e6d62",
+  "icons": [
+    { "src": "icons/mosapop-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/mosapop-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/mosapop-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
