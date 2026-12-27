@@ -1707,6 +1707,36 @@ body.focus .qwrap.reading .stage{max-width:min(680px,calc((100vh - 470px) * 16 /
   .wxball{max-width:min(150px,20vh)}
 }
 </style>
+<style id="vrank">
+#resultBox{position:relative}
+.rk-card,.rk-chip{visibility:hidden}.rk-card.on,.rk-chip.on{visibility:visible;animation:rkin .4s}
+.rk-card{position:absolute;top:56px;width:clamp(240px,21vw,340px);box-sizing:border-box;background:#fff;border:3px solid #0e6d62;border-radius:22px;padding:12px 12px 10px;color:#222;text-align:center}
+.rk-l{left:11%}.rk-r{right:11%;border-color:#ff0a8a}
+.rk-title{font-weight:900;font-size:16px}
+.rk-my{font-size:16px;font-weight:700;margin:2px 0 8px}.rk-my b{font-size:38px;color:#ff0a8a}
+.rk-list{overflow:hidden}
+.rk-row{display:flex;align-items:center;gap:8px;height:30px;padding:0 10px;border-radius:10px;font-weight:700;font-size:15px;white-space:nowrap;color:#222;box-sizing:border-box}
+.rk-row i{font-style:normal;min-width:2.8em;text-align:left}.rk-row span{flex:1;overflow:hidden;text-overflow:ellipsis;text-align:left}
+.rk-row.me{background:#ffcd4a}.rk-row small{font-size:11px;background:#ff0a8a;color:#fff;border-radius:8px;padding:0 5px}
+.rk-list .rk-row{margin-top:3px}
+.rk-list.roll .rk-row{animation:rkroll .45s both}.rk-list.roll .rk-row:nth-child(2){animation-delay:.18s}.rk-list.roll .rk-row:nth-child(3){animation-delay:.36s}
+.gstars{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:8px}
+.gstars .stars{grid-column:2;grid-row:1}
+.rk-chip{grid-row:1;min-width:0;background:#fff;border:2px solid #ffcd4a;border-radius:14px;padding:5px 4px;color:#222}
+#rkTop{grid-column:1}#rkMine{grid-column:3;border-color:#ff0a8a}
+.rk-chip .rk-title{font-size:13px}.rk-chip .rk-title b{color:#ff0a8a;font-size:15px}
+.rk-chip .rk-row{font-size:13px;gap:5px;padding:0 6px}.rk-chip .rk-row i{min-width:2.4em}
+.rk-win{height:30px;overflow:hidden}.rk-track{transition:transform .5s}
+.gres:has(.rk-chip.on){max-width:760px}
+@keyframes rkin{from{opacity:0;transform:translateY(10px)}}
+@keyframes rkroll{from{opacity:0;transform:translateY(24px)}}
+@media (max-width:1100px){
+  #resultBox{display:flex;flex-direction:column}
+  .rk-card{position:static;width:100%;max-width:420px;margin:4px auto;order:9;display:none}.rk-card.on{display:block}
+  .gstars{grid-template-columns:1fr 1fr}.gstars .stars{grid-column:1/-1}.rk-chip{grid-row:2}#rkTop{grid-column:1}#rkMine{grid-column:2}
+  .rk-chip .rk-title{font-size:11px;white-space:nowrap;letter-spacing:-.3px}.rk-chip .rk-title b{font-size:12px}.rk-chip .rk-row{font-size:12px;gap:3px;padding:0 3px}.rk-chip .rk-row i{min-width:2em}
+}
+</style>
 <canvas id="fx"></canvas>
 <div id="intro" role="dialog" aria-label="MOSAPOP 1000"><i class="sp" style="left:12%;top:18%"></i><i class="sp" style="left:80%;top:12%;animation-delay:.7s"></i><i class="sp" style="left:70%;top:46%;animation-delay:1.4s;width:20px;height:20px"></i><i class="sp" style="left:22%;top:62%;animation-delay:2s"></i><i class="sp" style="left:88%;top:70%;animation-delay:.3s"></i>
 <div class="in-dark" id="introDark"></div><canvas id="introWords"></canvas>
@@ -3239,6 +3269,43 @@ function doneInfo() {   // 뱃지·스티커를 모두 모은 날짜 (한 번 �
 function queueRound(rec, prog) {
   ACAD.outbox.push({ results: [rec], state: stateMsg(), tok: ACAD.user && ACAD.user.tok, progress: prog || undefined, done: doneInfo() }); saveOutbox(); flush();
 }
+/* ---------- rankings on the result screens (my rank and the ones just above / below) ---------- */
+function rankLoad(game, el, draw) {   // waits until this round's result has been uploaded, then asks the sheet
+  if (!ACAD.on || !ACAD.user || !ACAD.user.tok || !el) return;
+  const u = ACAD.user; let tries = 0;
+  const go = () => {
+    if (!el.isConnected || ACAD.user !== u) return;
+    if ((ACAD.busy || ACAD.outbox.length) && ++tries < 40) return setTimeout(go, 700);
+    apiPost({ tok: u.tok, rank: { cls: u.cls, name: u.name, game: game || "" } }).then(res => { if (res && res.ok && res.ranks && el.isConnected) draw(res.ranks); }).catch(() => {});
+  };
+  go();
+}
+const rankRow = (o, unit) => `<div class="rk-row${o.me ? " me" : ""}"><i>${o.r}위</i><span>${esc(o.n)}${o.me ? " <small>나</small>" : ""}</span><b>${o.v}${unit}</b></div>`;
+function rankCard(el, title, d, unit) {
+  if (!d || !d.rank) return;
+  el.innerHTML = `<div class="rk-title">${title}</div><div class="rk-my"><b>${d.rank}위</b> / ${d.total}명</div><div class="rk-list">${d.list.map(o => rankRow(o, unit)).join("")}</div>`;
+  el.classList.add("on");
+  const list = el.querySelector(".rk-list"), roll = () => { if (!list.isConnected) return; list.classList.remove("roll"); void list.offsetWidth; list.classList.add("roll"); setTimeout(roll, 6000); };
+  roll();
+}
+function studyRanks() {
+  const a = $("#rkAtt"), b = $("#rkAcc");
+  rankLoad("", a, r => { rankCard(a, "📅 출석 순위", r.att, "일"); rankCard(b, "🎯 성공률 순위", r.acc, "%"); });
+}
+function gameRanks(title) {
+  const top = $("#rkTop"), mine = $("#rkMine");
+  rankLoad(title, top, r => {
+    const d = r.game; if (!d || !d.first) return;
+    top.innerHTML = `<div class="rk-title">👑 랭킹 1위</div><div class="rk-win">${rankRow(d.first, "점")}</div>`; top.classList.add("on");
+    if (!d.rank) return;
+    mine.innerHTML = `<div class="rk-title">🙋 내 랭킹 <b>${d.rank}위</b> / ${d.total}명</div><div class="rk-win"><div class="rk-track">${d.list.map(o => rankRow(o, "점")).join("")}</div></div>`; mine.classList.add("on");
+    const t = mine.querySelector(".rk-track"), n = d.list.length; let i = Math.max(0, d.list.findIndex(o => o.me));
+    const show1 = () => { t.style.transform = `translateY(${-i * 30}px)`; };
+    show1();
+    const roll = () => { if (!t.isConnected) return; i = (i + 1) % n; show1(); setTimeout(roll, d.list[i].me ? 3200 : 1600); };
+    if (n > 1) setTimeout(roll, 3200);
+  });
+}
 function loadRoster(cb) {
   apiGet({ action: "roster" }).then(res => { if (res && res.ok) { ACAD.roster = res.roster; LS.set("msw.roster", JSON.stringify(res.roster)); } ACAD.rosterErr = !(res && res.ok); cb && cb(); })
     .catch(() => { ACAD.rosterErr = true; cb && cb(); });
@@ -3845,7 +3912,7 @@ function finish() {
   sfx("end"); if (stars >= 2) confetti(stars === 3 ? 160 : 80);
   const title = ["다시 해 볼까요?", "좋은 출발이에요!", "잘했어요!", "완벽해요!"][stars];
   const wr = [...new Set(Q.wrongs)];
-  $("#resultBox").innerHTML = `
+  $("#resultBox").innerHTML = `<div class="rk-card rk-l" id="rkAtt"></div><div class="rk-card rk-r" id="rkAcc"></div>
     <div class="result-haru"><div class="bubble down" data-who="Haru">${["It's OK! Let's try again.", "Good start! Let's review the words.", "Great job! Almost 3 stars!", "Wow! Perfect! I can fly!"][stars]}</div><div class="haru-stand">${stars === 3 ? `<i class="flyanim resfly bob" role="img" aria-label="하루" style="background-image:url(${HARU_FLY})"></i>` : `<img src="${stars >= 1 ? HARU.wave : HARU.stand}" alt="하루" class="breathe">`}${stars === 3 ? "" : '<i class="ground-shadow"></i>'}</div></div>
     <h2 style="font-size:33.5px">${title}</h2>
     <div class="stars">${[0, 1, 2].map(i => `<span class="${i < stars ? "" : "off"}" style="animation-delay:${i * 150}ms">⭐</span>`).join("")}</div>
@@ -3867,6 +3934,7 @@ function finish() {
   $("#homeBtn").onclick = () => { Q = null; show("home"); };
   const bye = $("#byeBtn"); if (bye) bye.onclick = logout;
   sendLine();
+  studyRanks();
   const rv = $("#reviewBtn"); if (rv) rv.onclick = () => { const prev = S.settings.mode; S.settings.mode = "review"; start(); S.settings.mode = prev; save(); };
   $$("[data-say]").forEach(b => b.onclick = () => speak(b.dataset.say, .8));
 }
@@ -4284,7 +4352,7 @@ function endGame(extra) {
   $("#gStage").innerHTML = `<div class="panel result gres">
     <div class="result-haru"><div class="bubble down" data-who="${g.id === "dict" ? "Ara" : "Haru"}">${isBest && r.plays > 1 ? "🏆 New best! " : ""}${msg}</div><div class="haru-stand">${g.id === "dict" ? '<img src="img/ara_jump.webp" alt="아라" style="height:250px">' : g.id === "balloon" ? '<img src="img/haru_eagle.webp" alt="하루" style="height:215px;max-width:100%;object-fit:contain">' : g.id === "bridge" ? '<img src="img/haru_cheer.webp" alt="하루" style="height:210px"><i class="ground-shadow"></i>' : g.id === "match" ? '<img src="img/haru_socrates.webp" alt="하루">' : g.id === "rain" ? '<img src="img/haru_pool.webp" alt="하루"><i class="ground-shadow"></i>' : `<img src="${stars === 3 ? HARU.fly : stars ? HARU.wave : HARU.stand}" alt="하루" class="${stars === 3 ? "bob" : "breathe"}">${stars === 3 ? "" : '<i class="ground-shadow"></i>'}`}</div></div>
     <h2 style="font-size:31px">${g.meta.e} ${g.meta.en} <small class="gko">(${g.meta.t})</small> 끝!</h2>
-    <div class="stars">${[0, 1, 2].map(i => `<span class="${i < stars ? "" : "off"}" style="animation-delay:${i * 150}ms">⭐</span>`).join("")}</div>
+    <div class="gstars"><div class="rk-chip" id="rkTop"></div><div class="stars">${[0, 1, 2].map(i => `<span class="${i < stars ? "" : "off"}" style="animation-delay:${i * 150}ms">⭐</span>`).join("")}</div><div class="rk-chip" id="rkMine"></div></div>
     <div class="rgrid">
       <div class="rbox"><b>${g.score}</b><span>게임 점수${isBest ? " 🏆" : ""}</span></div>
       <div class="rbox"><b>${g.right}/${g.total}</b><span>맞힌 문제</span></div>
@@ -4302,6 +4370,7 @@ function endGame(extra) {
   $("#gHome").onclick = () => { G = null; show("home"); };
   $$("#gStage [data-say]").forEach(b => b.onclick = () => speak(b.dataset.say));
   if (typeof sendLine === "function") sendLine();
+  gameRanks(g.meta.t);
 }
 $("#gBack").onclick = () => { if (G && !G.done && !confirmLeave()) return; gStop(); show("games"); };
 
