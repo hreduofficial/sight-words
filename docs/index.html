@@ -1658,6 +1658,24 @@ html body #rgSel{max-width:340px!important;min-width:12em}
 .ntempty{font-size:19px}
 .ntok{font-size:21px;font-weight:900}
 @media (max-width:480px){.nthead h2{font-size:23px}.nthead h2 small{font-size:13px}.ntbody{padding:6px 16px}.ntitem h3{font-size:21px}.ntitem p{font-size:18px;line-height:1.7}}</style>
+<style id="vread">/* 읽어 보기 단계: 보기는 회색, 문장은 노란 깜빡임, 결과는 화면 아래 전체 폭 */
+.qwrap.reading .answers{filter:grayscale(1);opacity:.38;pointer-events:none;transition:opacity .3s,filter .3s}
+.qwrap.reading #qSentence{border-radius:16px;animation:readBlink 1s ease-in-out infinite}
+.qwrap.reading.read-done #qSentence{animation:none;background:#fff1c2}
+@keyframes readBlink{0%,100%{background:#fff6d6;box-shadow:inset 0 0 0 0 #ffcd4a}50%{background:#ffd95e;box-shadow:inset 0 0 0 4px #ffb800}}
+.qwrap.reading .feedback{background:#fff;border:3px solid #0e6d62;border-radius:24px;padding:8px 22px;margin-top:14px;flex-wrap:nowrap;gap:18px;min-height:0;width:100%;box-sizing:border-box}
+body.focus .qwrap.reading{grid-template-areas:"head head" "stage ans" "fb fb"}
+body.focus .qwrap.reading .stage{max-width:min(680px,calc((100vh - 470px) * 16 / 9 + 40px))}
+#v-quiz .qwrap.reading #qFeedback>.micmsg{align-items:center}
+.qwrap.reading .feedback>.micmsg{flex:1;min-width:0;min-height:140px;padding:8px 8px 8px 160px;align-items:center;text-align:center}
+.qwrap .micmsg .mm-line{display:block;font-size:1.15em}
+.qwrap .feedback #micNext,.qwrap .feedback #nextBtn{font-size:32px;line-height:1.2;padding:18px 60px;min-width:220px;border:0;border-radius:999px;background:#0e6d62;color:#fff!important;box-shadow:0 6px 0 #084a42;white-space:nowrap}
+@media (max-width:640px){
+.qwrap.reading{padding-bottom:64px}.qwrap.reading .feedback{scroll-margin-bottom:64px;flex-direction:column;gap:8px;padding:8px 10px 14px}
+.qwrap.reading .feedback>.micmsg{width:100%;box-sizing:border-box;padding:4px 0 4px 96px;min-height:110px;flex:none}
+.qwrap.reading .feedback>div:not(.micmsg){width:100%;margin-top:0!important}
+.qwrap .feedback #micNext,.qwrap .feedback #nextBtn{font-size:26px;padding:14px 20px;width:100%}}
+@media (prefers-reduced-motion:reduce){.qwrap.reading #qSentence{animation:none;background:#ffe27a}}</style>
 <canvas id="fx"></canvas>
 <div id="intro" role="dialog" aria-label="MOSAPOP 1000"><i class="sp" style="left:12%;top:18%"></i><i class="sp" style="left:80%;top:12%;animation-delay:.7s"></i><i class="sp" style="left:70%;top:46%;animation-delay:1.4s;width:20px;height:20px"></i><i class="sp" style="left:22%;top:62%;animation-delay:2s"></i><i class="sp" style="left:88%;top:70%;animation-delay:.3s"></i>
 <div class="in-dark" id="introDark"></div><canvas id="introWords"></canvas>
@@ -3624,6 +3642,7 @@ let micRec = null;
 function micReset() {
   try { if (micRec) { micRec.onresult = micRec.onerror = micRec.onend = null; micRec.abort(); } } catch (e) {}
   micRec = null;
+  { const q = $("#v-quiz .qwrap"); if (q) q.classList.remove("reading", "read-done"); }
   const b = $("#micBtn"); if (!b) return;
   b.classList.remove("nudge"); { const o = $("#micTip"); if (o) o.remove(); } b.hidden = !MIC_OK; b.disabled = true; b.textContent = "🎤 읽어 보기 (+5점)";
 }
@@ -3646,8 +3665,10 @@ function micStart() {
   const it = Q && Q.items[Q.i]; if (!it || !it.answered || !MIC_OK) return;
   it.mic = true; try { speechSynthesis.cancel(); } catch (e) {} { const o = $("#micTip"); if (o) o.remove(); $("#micBtn").classList.remove("nudge"); }
   const fb = $("#qFeedback"), b = $("#micBtn"); b.disabled = true;
+  const qw = $("#v-quiz .qwrap"); qw.classList.add("reading"); qw.classList.remove("read-done");
+  const show = () => setTimeout(() => fb.scrollIntoView({ block: "nearest", behavior: "smooth" }), 60);
   const rec = micRec = new SR(); rec.lang = "en-US"; rec.interimResults = false; rec.maxAlternatives = 3; rec.continuous = false;
-  fb.innerHTML = `<div class="micmsg">🎤 듣고 있어요… 문장을 크게 읽어 보세요!<br><small>${esc(it.e.s)}</small></div>`;
+  fb.innerHTML = `<div class="micmsg"><div>🎤 듣고 있어요… 문장을 크게 읽어 보세요!</div><small>${esc(it.e.s)}</small></div>`; show();
   const showNext = () => { fb.insertAdjacentHTML("beforeend", `<div style="margin-top:8px"><button class="btn small" id="micNext">Next ▶</button></div>`); const n = $("#micNext"); if (n) n.onclick = next; };
   let got = false;
   rec.onresult = ev => {
@@ -3660,9 +3681,9 @@ function micStart() {
     const pct = gotWq ? Math.round(40 + 60 * best.pct) : Math.round(best.pct * 100), pass = pct >= 40;
     let msg = pass ? `🎉 잘 읽었어요! (${pct}%)` : `조금만 더! 빨간 단어를 다시 읽어 볼까요? (${pct}%)`;
     if (pass && !it.micDone) { it.micDone = true; const pts = 5 * boostMul(); S.xp += pts; Q.pts += pts; save(); renderTop(); sfx("ok", 3); msg += ` <b>+${pts}점</b>`; }
-    fb.innerHTML = `<div class="micmsg">${html}<br>${msg}</div>`;
+    fb.innerHTML = `<div class="micmsg"><div class="mm-line">${html}</div><div>${msg}</div></div>`; if (pass) qw.classList.add("read-done");
     if (!pass) { b.disabled = false; b.textContent = "🎤 다시 읽기"; }
-    showNext();
+    showNext(); show();
   };
   rec.onerror = ev => {
     got = true;
