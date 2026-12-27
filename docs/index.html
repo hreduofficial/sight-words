@@ -4224,7 +4224,7 @@ function endGame(extra) {
   const msg = ["Good try! Play again!", "Good start! Remember the words.", "Great job! Almost 3 stars!", "Wow! You are a game master!"][stars];
   $("#gStage").className = "gstage";
   $("#gStage").innerHTML = `<div class="panel result gres">
-    <div class="result-haru"><div class="bubble down" data-who="${g.id === "dict" ? "Ara" : "Haru"}">${isBest && r.plays > 1 ? "🏆 New best! " : ""}${msg}</div><div class="haru-stand">${g.id === "dict" ? '<img src="img/ara_jump.webp" alt="아라" style="height:250px">' : g.id === "rain" ? '<img src="img/haru_pool.webp" alt="하루"><i class="ground-shadow"></i>' : `<img src="${stars === 3 ? HARU.fly : stars ? HARU.wave : HARU.stand}" alt="하루" class="${stars === 3 ? "bob" : "breathe"}">${stars === 3 ? "" : '<i class="ground-shadow"></i>'}`}</div></div>
+    <div class="result-haru"><div class="bubble down" data-who="${g.id === "dict" ? "Ara" : "Haru"}">${isBest && r.plays > 1 ? "🏆 New best! " : ""}${msg}</div><div class="haru-stand">${g.id === "dict" ? '<img src="img/ara_jump.webp" alt="아라" style="height:250px">' : g.id === "match" ? '<img src="img/haru_socrates.webp" alt="하루">' : g.id === "rain" ? '<img src="img/haru_pool.webp" alt="하루"><i class="ground-shadow"></i>' : `<img src="${stars === 3 ? HARU.fly : stars ? HARU.wave : HARU.stand}" alt="하루" class="${stars === 3 ? "bob" : "breathe"}">${stars === 3 ? "" : '<i class="ground-shadow"></i>'}`}</div></div>
     <h2 style="font-size:31px">${g.meta.e} ${g.meta.en} <small class="gko">(${g.meta.t})</small> 끝!</h2>
     <div class="stars">${[0, 1, 2].map(i => `<span class="${i < stars ? "" : "off"}" style="animation-delay:${i * 150}ms">⭐</span>`).join("")}</div>
     <div class="rgrid">
