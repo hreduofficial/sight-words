@@ -1078,8 +1078,8 @@ body.homev .lvl{flex-wrap:wrap}
 /* v115 balloon eagle hint */
 .eaglebtn{background:#8a5a2b;color:#fff;margin-left:10px}
 .eaglebtn:disabled{opacity:.4}
-.sky2 .eagle{position:absolute;z-index:8;top:30%;left:-80px;font-size:64px;transform:scaleX(-1);pointer-events:none;animation:eagleFly 1.8s ease-in-out forwards}
-@keyframes eagleFly{0%{left:-80px;top:15%}40%{top:45%}70%{top:30%}100%{left:calc(100% + 80px);top:10%}}
+.sky2 .eagle{position:absolute;z-index:8;top:30%;left:-300px;width:clamp(170px,22vw,300px);height:auto;pointer-events:none;filter:drop-shadow(0 10px 10px rgba(0,0,0,.2));animation:eagleFly 2.8s linear forwards}
+@keyframes eagleFly{0%{left:-300px;top:8%}35%{top:34%}65%{top:22%}100%{left:calc(100% + 40px);top:2%}}
 
 /* v118 laptop: games fill the screen like the study page (wide 2-column layouts, shorter pages so the fit-zoom stays large) */
 @media (min-width:900px) and (orientation:landscape){
@@ -4706,15 +4706,16 @@ function balloonSay(en) {
   speak(en.s);
   gT(() => { if (G && G.cur === c && !c.done) speak(en.w); }, balloonSayMs(en));
 }
-/* eagle hint: swoops across the sky and pops 2 wrong balloons (once per word) */
+/* eagle hint: Haru on an eagle flies across the sky and pops 2 wrong balloons (once per word) */
+const EAGLE_HINT = new Image(); EAGLE_HINT.src = "img/haru_eagle.webp";
 function balloonEagle() {
   const c = G && G.cur, eb = $("#pEagle"); if (!c || c.done || c.eagle) return;
   c.eagle = true; if (eb) eb.disabled = true;
   const wrong = shuffle($$("#bSky .bal").filter(b => b.dataset.w !== c.en.w && !b.classList.contains("pop"))).slice(0, 2);
-  const sky = $("#bSky"), e = document.createElement("div"); e.className = "eagle"; e.textContent = "🦅"; sky.appendChild(e);
+  const sky = $("#bSky"), e = document.createElement("img"); e.className = "eagle"; e.alt = "독수리를 탄 하루"; e.src = EAGLE_HINT.src; sky.appendChild(e);
   sfx("whoosh");
-  wrong.forEach((b, i) => gT(() => { if (G.cur !== c) return; b.classList.add("pop", "eaglepop"); sfx("pop"); }, 550 + i * 450));
-  gT(() => e.parentNode && e.parentNode.removeChild(e), 1900);
+  wrong.forEach((b, i) => gT(() => { if (G.cur !== c) return; b.classList.add("pop", "eaglepop"); sfx("pop"); }, 900 + i * 600));
+  gT(() => e.parentNode && e.parentNode.removeChild(e), 2900);
 }
 function balloonShow() { $$("#bSky .bal").forEach(b => { if (b.dataset.w === G.cur.en.w) b.classList.add("ans-ok"); else b.classList.add("fade"); }); }
 function balloonTap(b) {
