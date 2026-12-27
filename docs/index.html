@@ -1607,6 +1607,22 @@ html body #rgSel{max-width:340px!important;min-width:12em}
 @keyframes pbBob{0%,100%{translate:0 0}50%{translate:0 -4px}}
 @media (prefers-reduced-motion:reduce){#intro.final .in-pop *{animation:none!important;scale:1!important}}
 </style>
+<style id="vnotice">#ntBtn{flex:none;display:flex;align-items:center;gap:4px;margin-left:auto;border:2px solid #fff;background:#ffcd4a;color:#0e6d62;border-radius:999px;padding:4px 11px 4px 8px;font-family:var(--f-num);font-weight:800;font-size:14px;line-height:1.2;cursor:pointer;white-space:nowrap}
+#ntBtn .ic{font-size:16px}
+@media (max-width:640px){#ntBtn{padding:4px 7px 4px 5px;font-size:11px;gap:2px}#ntBtn .ic{font-size:13px}}
+.ntov{position:fixed;inset:0;z-index:9700;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px}
+.ntbox{width:min(560px,100%);max-height:86vh;max-height:86dvh;display:flex;flex-direction:column;background:#fff;color:#000;border:4px solid #0e6d62;border-radius:22px;overflow:hidden;box-shadow:0 18px 50px rgba(0,0,0,.35)}
+.nthead{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#0e6d62;color:#fff;padding:10px 12px 12px 18px}
+.nthead h2{margin:0;font-family:var(--f-display);font-weight:400;font-size:22px;color:#fff}
+.nthead h2 small{font-size:13px;color:#ffcd4a;margin-left:8px;letter-spacing:.08em}
+.ntx{border:0;background:rgba(255,255,255,.18);color:#fff;border-radius:999px;width:34px;height:34px;font-size:18px;cursor:pointer;flex:none}
+.ntbody{overflow:auto;padding:6px 18px;overscroll-behavior:contain;text-align:left}
+.ntitem{padding:12px 0;border-bottom:1px dashed #cfd8d6}.ntitem:last-child{border-bottom:0}
+.ntitem h3{margin:0 0 6px;font-size:17px;color:#ff0a8a}
+.ntitem p{margin:0;font-size:15px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere;word-break:keep-all}
+.ntempty{text-align:center;color:#555;padding:28px 0}
+.ntfoot{padding:10px 18px 14px;text-align:center}
+.ntok{border:0;border-radius:999px;background:#ff0a8a;color:#fff;font-family:var(--f-display);font-size:18px;padding:10px 44px;cursor:pointer;box-shadow:0 4px 0 #b3005f}</style>
 <canvas id="fx"></canvas>
 <div id="intro" role="dialog" aria-label="MOSAPOP 1000"><i class="sp" style="left:12%;top:18%"></i><i class="sp" style="left:80%;top:12%;animation-delay:.7s"></i><i class="sp" style="left:70%;top:46%;animation-delay:1.4s;width:20px;height:20px"></i><i class="sp" style="left:22%;top:62%;animation-delay:2s"></i><i class="sp" style="left:88%;top:70%;animation-delay:.3s"></i>
 <div class="in-dark" id="introDark"></div><canvas id="introWords"></canvas>
@@ -1619,7 +1635,7 @@ html body #rgSel{max-width:340px!important;min-width:12em}
 <button class="in-skip" id="introSkip" type="button">Skip ›</button></div>
 <div class="wrap">
 <div class="sheet">
-<div class="logobar" id="brandBar"><div class="brand-logos" id="brandLogos"></div><div class="brand-name" id="brandName"></div><button id="volBtn" title="음량" aria-label="음량">🔊</button><button id="musicBtn" aria-pressed="true" title="배경음악 켜기/끄기" aria-label="배경음악 켜기/끄기"><span class="ic">🎵</span><span class="t">BGM</span></button></div>
+<div class="logobar" id="brandBar"><div class="brand-logos" id="brandLogos"></div><div class="brand-name" id="brandName"></div><button id="ntBtn" type="button" title="공지사항" aria-label="공지사항"><span class="ic">📢</span><span>NOTICE</span></button><button id="volBtn" title="음량" aria-label="음량">🔊</button><button id="musicBtn" aria-pressed="true" title="배경음악 켜기/끄기" aria-label="배경음악 켜기/끄기"><span class="ic">🎵</span><span class="t">BGM</span></button></div>
   <header class="top">
     <div class="brand">
       <div class="eyebrow">SIGHT WORDS 학습 프로그램 : MOSA 1000제</div>
@@ -3187,6 +3203,7 @@ function login(cls, name, tok, remoteState) {
   try { localStorage.removeItem("msw.recent"); } catch (e) {}
   rebuildPool(); applyAudio(); sfx("start");
   show(ACAD.on && ACAD.plan ? "plan" : "home");
+  noticeAuto(name);
   if (ACAD.on && remoteState) {
     const remote = unpackState(remoteState);
     if ((remote.ts || 0) > (S.ts || 0)) {
@@ -4850,6 +4867,44 @@ const fitSoon = () => { clearTimeout(FIT.t); FIT.t = setTimeout(fitScreen, 60); 
 addEventListener("resize", fitSoon);
 if (window.ResizeObserver && FIT.el) new ResizeObserver(fitSoon).observe(FIT.el.querySelector(".sheet") || FIT.el);
 setInterval(fitScreen, 1200);
+/* ---------- 공지사항 (Google Sheet tab "6.공지사항") ---------- */
+function noticeList() { try { const a = JSON.parse(LS.get("msw.notice") || "[]"); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+function noticeFetch() {
+  if (!ACAD.on) return Promise.resolve(noticeList());
+  return apiGet({ action: "notice" }).then(r => { if (r && r.ok && Array.isArray(r.notice)) LS.set("msw.notice", JSON.stringify(r.notice)); return noticeList(); }).catch(() => noticeList());
+}
+function noticeClose() { const o = $("#ntov"); if (o) o.remove(); removeEventListener("keydown", noticeKey, true); }
+function noticeKey(e) { if (e.key === "Escape" || e.key === "Enter") { e.preventDefault(); noticeClose(); } e.stopPropagation(); }
+function noticeFill(list, loading) {
+  const box = $("#ntov .ntbody"); if (!box) return;
+  box.textContent = "";
+  const add = (tag, cls, text, to) => { const el = document.createElement(tag); el.className = cls; if (text) el.textContent = text; to.appendChild(el); return el; };
+  if (!list.length) { add("div", "ntempty", loading ? "불러오는 중…" : "아직 등록된 공지사항이 없어요.", box); return; }
+  list.forEach(n => { const it = add("div", "ntitem", "", box); if (n.t) add("h3", "", String(n.t), it); if (n.b) add("p", "", String(n.b), it); });
+}
+function noticeOpen() {
+  noticeClose();
+  const o = document.createElement("div"); o.id = "ntov"; o.className = "ntov"; o.setAttribute("role", "dialog"); o.setAttribute("aria-modal", "true"); o.setAttribute("aria-label", "공지사항");
+  o.innerHTML = '<div class="ntbox"><div class="nthead"><h2>📢 공지사항<small>NOTICE</small></h2><button type="button" class="ntx" aria-label="닫기">✕</button></div><div class="ntbody"></div><div class="ntfoot"><button type="button" class="ntok">확인</button></div></div>';
+  document.body.appendChild(o);
+  o.onclick = e => { if (e.target === o || e.target.closest(".ntx,.ntok")) noticeClose(); };
+  addEventListener("keydown", noticeKey, true);
+  noticeFill(noticeList(), true);
+  if (document.activeElement) document.activeElement.blur();
+  o.querySelector(".ntok").focus();
+}
+/* 첫 로그인(기기·닉네임별) 때 자동으로 한 번. 공지 내용이 바뀌면 다음 로그인에 다시 한 번 */
+function noticeAuto(name) {
+  noticeFetch().then(list => {
+    if (!list.length || !ACAD.user || ACAD.user.name !== name) return;
+    const key = "msw.noticeSeen|" + name, sig = JSON.stringify(list);
+    if (LS.get(key) === sig) return;
+    if (!$("#lesson").hidden || (Q && !Q.done) || (G && !G.done)) return;   // 공부 중에는 끼어들지 않고 다음 로그인에
+    LS.set(key, sig); noticeOpen();
+  });
+}
+$("#ntBtn").onclick = () => { noticeOpen(); noticeFetch().then(l => noticeFill(l, false)); };
+noticeFetch();
 show("login");
 try { localStorage.removeItem("msw.roster"); } catch (e) {}
 if (ACAD.on) { flush(); setInterval(flush, 60000); addEventListener("online", flush); }
