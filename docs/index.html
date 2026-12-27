@@ -4720,7 +4720,7 @@ function renderBrand() {
   const t0 = performance.now(); let last = t0;
   /* intro song (WebAudio): original with lyrics 0-8s, then a lyric-free instrumental that loops (8.4s-56s) until Start */
   const LS = 8.4, LE = 56;
-  const songVol = f => Math.max(0, Math.min(1, (S.settings.vol === undefined ? .25 : S.settings.vol) * 1.08)) * f;
+  const songVol = f => Math.max(0, Math.min(1, (S.settings.vol === undefined ? .25 : S.settings.vol) * 1.62)) * f;
   let halved = false, started = false, ac = null, gain = null, src = null, buf = null;
   const song = {};
   const posNow = () => { const e = (performance.now() - t0) / 1000; return e < LE ? e : LS + ((e - LS) % (LE - LS)); };
