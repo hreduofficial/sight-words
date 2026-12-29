@@ -1737,6 +1737,43 @@ body.focus .qwrap.reading .stage{max-width:min(680px,calc((100vh - 470px) * 16 /
   .rk-chip .rk-title{font-size:11px;white-space:nowrap;letter-spacing:-.3px}.rk-chip .rk-title b{font-size:12px}.rk-chip .rk-row{font-size:12px;gap:3px;padding:0 3px}.rk-chip .rk-row i{min-width:2em}
 }
 </style>
+<style id="v3dq">
+/* quiz screen: CSS-only 3D look (shadows, gloss, depth); box sizes unchanged so the one-screen fit stays */
+body:has(#v-quiz:not([hidden])){background:radial-gradient(120% 90% at 50% 0%,#1a9486 0%,#0e6d62 45%,#063d37 100%) #0e6d62}
+body:has(#v-quiz:not([hidden])) .sheet{background:linear-gradient(180deg,#fff 0%,#f4fbfa 55%,#e3f3f0 100%);box-shadow:inset 0 2px 0 #fff,inset 0 -5px 0 #cbe6e1,0 8px 0 #07473f,0 24px 44px rgba(0,0,0,.34)}
+/* top row */
+#v-quiz #quitBtn{background:linear-gradient(#fff,#eef5f4);box-shadow:inset 0 0 0 1.5px #cfe0dd,0 4px 0 #b4ccc8,0 7px 10px rgba(14,109,98,.18)}
+#v-quiz #quitBtn:active{transform:translateY(3px);box-shadow:inset 0 0 0 1.5px #cfe0dd,0 1px 0 #b4ccc8}
+#v-quiz .qhead .prog{background:#dbe9e7;box-shadow:inset 0 2px 4px rgba(6,61,55,.3),0 1px 0 #fff}
+#v-quiz .qhead .prog i{border-radius:99px;background:linear-gradient(#6fe0d2,#15958a 55%,#0e6d62);box-shadow:inset 0 2px 1px rgba(255,255,255,.55)}
+/* picture card: thick slab with a framed picture */
+#v-quiz .stage .card{background:linear-gradient(#fff,#f6fbfa);box-shadow:inset 0 2px 0 #fff,0 0 0 1.5px #cfe3e0,0 6px 0 #a9cbc6,0 7px 0 #94bab4,0 18px 26px rgba(6,61,55,.28)}
+#v-quiz .scene::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(125deg,rgba(255,255,255,.28) 0%,rgba(255,255,255,.07) 26%,transparent 40%);box-shadow:inset 0 3px 8px rgba(0,0,0,.3),inset 0 -12px 18px -8px rgba(0,0,0,.35)}
+#v-quiz .sentence{text-shadow:0 1px 0 #fff,0 3px 5px rgba(6,61,55,.16)}
+#v-quiz .tools .btn:not(.nudge){background:linear-gradient(#fff,#edf4f3);box-shadow:inset 0 0 0 1.5px #d3e3e0,0 4px 0 #bdd3cf,0 7px 9px rgba(6,61,55,.16)}
+#v-quiz .tools .btn:not(.nudge):not(:disabled):active{transform:translateY(3px);box-shadow:inset 0 0 0 1.5px #d3e3e0,0 1px 0 #bdd3cf}
+#v-quiz .tools .btn:disabled{box-shadow:inset 0 0 0 1.5px #d3e3e0,0 2px 0 #cfdedb}
+/* answers: chunky glossy keys in the brand colours */
+#v-quiz .ans{--edge:#ff0a8a;--edge2:#b8005f}
+#v-quiz .ans:nth-child(2){--edge:#17a394;--edge2:#0a5048}
+#v-quiz .ans:nth-child(3){--edge:#ffcd4a;--edge2:#c8920c}
+#v-quiz .ans:nth-child(4){--edge:#3a3f42;--edge2:#000}
+#v-quiz .ans:not(.right):not(.wrong):not(.guide){background:linear-gradient(180deg,#fff 0%,#fff 48%,#eef5f4 52%,#f8fcfb 100%);box-shadow:inset 0 0 0 2.5px var(--edge),inset 0 4px 0 rgba(255,255,255,.9),0 5px 0 var(--edge2),0 10px 14px rgba(6,61,55,.24)}
+#v-quiz .ans:hover:not(:disabled):not(.guide){transform:translateY(-2px)}
+#v-quiz .ans:active:not(:disabled){transform:translateY(4px)}
+#v-quiz .ans:not(.right):not(.wrong):not(.guide):not(:disabled):active{box-shadow:inset 0 0 0 2.5px var(--edge),0 1px 0 var(--edge2),0 3px 5px rgba(6,61,55,.2)}
+#v-quiz .ans.right,#v-quiz .ans.guide{background-image:linear-gradient(rgba(255,255,255,.7),rgba(255,255,255,0) 55%);box-shadow:inset 0 0 0 3px var(--good),0 5px 0 var(--good),0 10px 14px rgba(6,61,55,.24)}
+#v-quiz .ans.wrong{background-image:linear-gradient(rgba(255,255,255,.7),rgba(255,255,255,0) 55%);box-shadow:inset 0 0 0 3px #ff0a8a,0 5px 0 #b8005f,0 10px 14px rgba(6,61,55,.24)}
+#v-quiz .ans .k{background-image:radial-gradient(circle at 34% 28%,rgba(255,255,255,.85),rgba(255,255,255,0) 46%),linear-gradient(transparent 50%,rgba(0,0,0,.18));box-shadow:0 2px 0 rgba(0,0,0,.25),0 4px 6px rgba(0,0,0,.18)}
+#v-quiz .ans:nth-child(1) .k{background-color:#ff0a8a}
+#v-quiz .ans:nth-child(2) .k{background-color:#0e8f81}
+#v-quiz .ans:nth-child(3) .k{background-color:#ffcd4a;color:#000}
+#v-quiz .ans:nth-child(4) .k{background-color:#222}
+/* Haru: soft depth shadow so the character stands out from the card */
+#v-quiz .peek-wrap .peek{filter:drop-shadow(0 7px 6px rgba(6,61,55,.32))}
+#v-quiz .paw{filter:drop-shadow(0 3px 2px rgba(0,0,0,.25))}
+#v-quiz .peek-bubble{box-shadow:0 5px 0 #0e6d62,0 12px 18px rgba(6,61,55,.24)}
+</style>
 <canvas id="fx"></canvas>
 <div id="intro" role="dialog" aria-label="MOSAPOP 1000"><i class="sp" style="left:12%;top:18%"></i><i class="sp" style="left:80%;top:12%;animation-delay:.7s"></i><i class="sp" style="left:70%;top:46%;animation-delay:1.4s;width:20px;height:20px"></i><i class="sp" style="left:22%;top:62%;animation-delay:2s"></i><i class="sp" style="left:88%;top:70%;animation-delay:.3s"></i>
 <div class="in-dark" id="introDark"></div><canvas id="introWords"></canvas>
