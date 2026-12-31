@@ -3,7 +3,8 @@
 <style>body{margin:0}[hidden]{display:none!important}</style>
 <title>Sight Words For Everyone</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="icon" href="icons/mosapop.ico?v=5" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=5"><link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png?v=5"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=5"><link rel="manifest" href="manifest.webmanifest?v=5"><meta name="theme-color" content="#0e6d62"><meta name="application-name" content="모사팝"><meta name="apple-mobile-web-app-title" content="모사팝"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<link rel="icon" href="icons/mosapop.ico?v=5" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=5"><link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png?v=5"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=5"><link rel="manifest" href="manifest.webmanifest?v=5">
+<script>window.__a2hs=null;addEventListener("beforeinstallprompt",function(e){e.preventDefault();window.__a2hs=e});if("serviceWorker"in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(function(){});</script><meta name="theme-color" content="#0e6d62"><meta name="application-name" content="모사팝"><meta name="apple-mobile-web-app-title" content="모사팝"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Chewy&family=Fredoka:wght@500;600;700&family=Gaegu:wght@700&family=Gamja+Flower&display=swap">
@@ -1774,6 +1775,24 @@ body:has(#v-quiz:not([hidden])) .sheet{background:linear-gradient(180deg,#fff 0%
 #v-quiz .paw{filter:drop-shadow(0 3px 2px rgba(0,0,0,.25))}
 #v-quiz .peek-bubble{box-shadow:0 5px 0 #0e6d62,0 12px 18px rgba(6,61,55,.24)}
 </style>
+<style id="vapp">
+.logobar #appBtn{flex:none;margin-left:auto;border:2px solid #fff;background:#ff0a8a;color:#fff;border-radius:999px;padding:4px 12px;font-family:var(--f-num);font-weight:800;font-size:14px;cursor:pointer;white-space:nowrap}
+.logobar #appBtn~#ntBtn{margin-left:8px}
+.logobar #appBtn[hidden]~#ntBtn{margin-left:auto}
+@media (max-width:640px){.logobar #appBtn{padding:4px 7px;font-size:11px;margin-right:-2px}.logobar #appBtn~#ntBtn{margin-left:4px}.logobar #appBtn span{font-size:0}.logobar #appBtn span::after{content:"앱";font-size:11px}}
+#intro .in-btns{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:14px;margin-top:clamp(18px,4vh,34px)}
+#intro .in-btns #introGo{margin-top:0}
+#intro #introApp{background:#ff0a8a;color:#fff;border:3px solid #fff;border-radius:999px;padding:11px 26px;font-family:var(--f-fun);font-weight:800;font-size:clamp(18px,2.8vh,26px);cursor:pointer;box-shadow:0 6px 0 rgba(10,80,70,.55)}
+#intro #introApp[hidden],.logobar #appBtn[hidden]{display:none}
+#intro.final #introApp{animation:sqFade .5s ease 3.5s both}
+#appHelp{position:fixed;inset:0;z-index:100000;background:rgba(4,25,22,.7);display:flex;align-items:center;justify-content:center;padding:18px}
+#appHelp .ah-box{background:#fff;color:#222;border-radius:24px;padding:22px 20px;width:min(400px,100%);max-height:90vh;overflow:auto;text-align:center;box-sizing:border-box;font-family:"Noto Sans KR",system-ui,sans-serif}
+#appHelp img{width:84px;height:84px;border-radius:20px}
+#appHelp h3{margin:8px 0 10px;font-size:20px}
+#appHelp ol{text-align:left;margin:0 0 14px;padding-left:22px;font-size:16px;line-height:1.7}
+#appHelp p{font-size:14px;color:#555;margin:0 0 14px}
+#appHelp button{border:0;border-radius:999px;background:#0e6d62;color:#fff;font-weight:800;font-size:16px;padding:11px 34px;cursor:pointer}
+</style>
 <canvas id="fx"></canvas>
 <div id="intro" role="dialog" aria-label="MOSAPOP 1000"><i class="sp" style="left:12%;top:18%"></i><i class="sp" style="left:80%;top:12%;animation-delay:.7s"></i><i class="sp" style="left:70%;top:46%;animation-delay:1.4s;width:20px;height:20px"></i><i class="sp" style="left:22%;top:62%;animation-delay:2s"></i><i class="sp" style="left:88%;top:70%;animation-delay:.3s"></i>
 <div class="in-dark" id="introDark"></div><canvas id="introWords"></canvas>
@@ -1782,11 +1801,11 @@ body:has(#v-quiz:not([hidden])) .sheet{background:linear-gradient(180deg,#fff 0%
 <div class="in-in"><i class="resfly intro-fly" id="introFly"></i>
 <h1 class="in-title"><span class="in-mosa"><span style="color:#ffd24a">M</span><span style="color:#fff">O</span><span style="color:#ff9ccd">S</span><span style="color:#a8d4ff">A</span></span><span class="in-pop"><i class="pb-rays" aria-hidden="true"></i><i class="pb-burst" aria-hidden="true"></i><i class="pb-in" aria-hidden="true"></i><b>P</b><b>O</b><b>P</b></span></h1>
 <div class="in-num">1000<span class="nm-shine" aria-hidden="true">1000</span><i class="nm-star s1" aria-hidden="true"></i><i class="nm-star s2" aria-hidden="true"></i><i class="nm-star s3" aria-hidden="true"></i><i class="nm-star s4" aria-hidden="true"></i></div><div class="in-sub">Sight Words For Everyone</div><div class="in-ko">HR Edu n Tech SIGHT WORDS 학습 프로그램</div>
-<button id="introGo" type="button">Let's Go! ▶</button></div>
+<div class="in-btns"><button id="introGo" type="button">Let's Go! ▶</button><button id="introApp" class="app-btn" type="button">📲 앱 다운로드</button></div></div>
 <button class="in-skip" id="introSkip" type="button">Skip ›</button></div>
 <div class="wrap">
 <div class="sheet">
-<div class="logobar" id="brandBar"><div class="brand-logos" id="brandLogos"></div><div class="brand-name" id="brandName"></div><button id="ntBtn" type="button" title="공지사항" aria-label="공지사항"><span class="ic">📢</span><span>NOTICE</span></button><button id="volBtn" title="음량" aria-label="음량">🔊</button><button id="musicBtn" aria-pressed="true" title="배경음악 켜기/끄기" aria-label="배경음악 켜기/끄기"><span class="ic">🎵</span><span class="t">BGM</span></button></div>
+<div class="logobar" id="brandBar"><div class="brand-logos" id="brandLogos"></div><div class="brand-name" id="brandName"></div><button id="appBtn" class="app-btn" type="button" title="모사팝 앱 다운로드" aria-label="모사팝 앱 다운로드">📲 <span>앱 다운로드</span></button><button id="ntBtn" type="button" title="공지사항" aria-label="공지사항"><span class="ic">📢</span><span>NOTICE</span></button><button id="volBtn" title="음량" aria-label="음량">🔊</button><button id="musicBtn" aria-pressed="true" title="배경음악 켜기/끄기" aria-label="배경음악 켜기/끄기"><span class="ic">🎵</span><span class="t">BGM</span></button></div>
   <header class="top">
     <div class="brand">
       <div class="eyebrow">SIGHT WORDS 학습 프로그램 : MOSA POP [1000제]</div>
@@ -5269,6 +5288,31 @@ function noticeAuto(name) {
     if (!$("#lesson").hidden || (Q && !Q.done) || (G && !G.done)) return;   // 공부 중에는 끼어들지 않고 다음 로그인에
     LS.set(key, sig); noticeOpen();
   });
+}
+/* ---------- add MOSAPOP to the home screen (no app store) ---------- */
+{ const ua = navigator.userAgent, ios = /iPad|iPhone|iPod/.test(ua) || (/Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1),
+    android = /Android/.test(ua), inApp = /KAKAOTALK|NAVER\(inapp|Instagram|FBAN|FBAV|Line\/|DaumApps|everytimeApp/i.test(ua),
+    btns = [$("#appBtn"), $("#introApp")].filter(Boolean),
+    hide = () => btns.forEach(b => b.hidden = true);
+  if (matchMedia("(display-mode: standalone)").matches || matchMedia("(display-mode: fullscreen)").matches && !document.fullscreenElement || navigator.standalone) hide();
+  addEventListener("appinstalled", () => { window.__a2hs = null; hide(); toast("📲 모사팝이 바탕화면에 깔렸어요!"); });
+  const help = (title, steps, note) => {
+    const old = $("#appHelp"); if (old) old.remove();
+    const d = document.createElement("div"); d.id = "appHelp"; d.setAttribute("role", "dialog"); d.setAttribute("aria-label", title);
+    d.innerHTML = `<div class="ah-box"><img src="icons/mosapop-192.png?v=5" alt="모사팝 아이콘"><h3>${title}</h3><ol>${steps.map(s => `<li>${s}</li>`).join("")}</ol><p>${note}</p><button type="button">확인</button></div>`;
+    d.onclick = e => { if (e.target === d || e.target.tagName === "BUTTON") d.remove(); };
+    document.body.appendChild(d);
+  };
+  const install = () => {
+    const p = window.__a2hs;
+    if (p) { window.__a2hs = null; p.prompt(); p.userChoice.then(c => { if (c.outcome !== "accepted") window.__a2hs = p; }).catch(() => {}); return; }
+    const url = location.href.split("#")[0];
+    if (inApp && android) { location.href = "intent://" + url.replace(/^https?:\/\//, "") + "#Intent;scheme=https;package=com.android.chrome;end"; return; }
+    if (inApp && /KAKAOTALK/i.test(ua)) { location.href = "kakaotalk://web/openExternal?url=" + encodeURIComponent(url); return; }
+    if (ios) return help("아이폰에 모사팝 깔기", [inApp ? "이 주소를 <b>Safari</b>에서 열어요" : "화면의 <b>공유 버튼</b> <span aria-hidden=\"true\">⬆️</span> 을 눌러요 (안 보이면 ⋯ 버튼)", inApp ? "<b>공유 버튼</b> ⬆️ 을 눌러요" : "아래로 내려 <b>홈 화면에 추가</b>를 눌러요", inApp ? "<b>홈 화면에 추가</b> → <b>추가</b>를 눌러요" : "오른쪽 위 <b>추가</b>를 눌러요"], "아이폰은 버튼 한 번으로 설치할 수 없어서 이렇게 추가해요.");
+    help("모사팝 앱 깔기", [android ? "<b>크롬</b> 오른쪽 위 <b>⋮</b> 메뉴를 눌러요" : "브라우저 메뉴(<b>⋮</b>)를 눌러요", "<b>앱 설치</b> 또는 <b>홈 화면에 추가</b>를 눌러요", "<b>설치</b>를 누르면 바탕화면에 아이콘이 생겨요"], "이미 깔았다면 바탕화면의 모사팝 아이콘을 눌러 주세요.");
+  };
+  btns.forEach(b => b.onclick = () => { try { sfx("pop"); } catch (e) {} install(); });
 }
 $("#ntBtn").onclick = () => { noticeOpen(); noticeFetch().then(l => noticeFill(l, false)); };
 noticeFetch();
