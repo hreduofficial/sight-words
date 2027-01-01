@@ -1815,6 +1815,8 @@ body:has(#v-quiz:not([hidden])) .sheet{background:linear-gradient(180deg,#fff 0%
   -webkit-mask:radial-gradient(circle at 0 0,#000 0,rgba(0,0,0,.6) 40%,transparent 70%);mask:radial-gradient(circle at 0 0,#000 0,rgba(0,0,0,.6) 40%,transparent 70%);animation:raySway 11s ease-in-out infinite alternate}
 @keyframes raySway{from{transform:rotate(-3deg)}to{transform:rotate(4deg)}}
 #motes{position:fixed;left:0;top:0;width:100%;height:100%;z-index:2147482500;pointer-events:none}
+/* no drifting color bits from the learning screens on (they stay on intro, login and today's plan) */
+body:not(.in-login):not(.planv) #motes,body:has(#lesson:not([hidden])) #motes{display:none}
 /* motion blur on things that move fast */
 [id^="v-"]:not([hidden])>.panel{animation:mbIn .28s ease-out}
 @keyframes mbIn{from{filter:blur(7px);transform:translateY(14px)}}
@@ -5348,7 +5350,7 @@ function noticeAuto(name) {
   let last = 0;
   const tick = t => {
     requestAnimationFrame(tick);
-    if (t - last < 33 || document.hidden) return;
+    if (t - last < 33 || document.hidden || getComputedStyle(cv).display === "none") return;
     const dt = Math.min(.1, (t - last) / 1000); last = t; m.clearRect(0, 0, cv.width, cv.height);
     ps.forEach(p => {
       p.x = (p.x + (p.vx + Math.sin(t / 900 + p.ph) * 8) * dt / cv.width + 1) % 1;
