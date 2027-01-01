@@ -4257,16 +4257,21 @@ function renderStickers() {
   renderBook();
 }
 const STK = { lv: null, pg: 0 };
-const stepsOf = lv => RG_STEPS.filter(x => x.split("-")[0] === lv);
+/* one book page holds 20 stickers; a longer step (SW5-10, 43 words) spans several pages so every page looks the same size */
+const PG_N = 20;
+const stepsOf = lv => RG_STEPS.filter(x => x.split("-")[0] === lv).flatMap(step => {
+  const all = RG.filter(r => r.step === step), n = Math.ceil(all.length / PG_N);
+  return Array.from({ length: n }, (_, k) => ({ step, label: n > 1 ? `${step} (${k + 1}/${n})` : step, rows: all.slice(k * PG_N, (k + 1) * PG_N) }));
+});
 const isDone = r => isM(S.words[norm(r.w)]);
 function renderBook(dir) {
   if (!STK.lv || !RG_LV.includes(STK.lv)) {
     const k = S.set.key || "", st = RG_STEPS.includes(k) ? k : null;
     STK.lv = st ? st.split("-")[0] : RG_LV.includes(k) ? k : RG_LV[0];
-    STK.pg = st ? stepsOf(STK.lv).indexOf(st) : 0;
+    STK.pg = st ? stepsOf(STK.lv).findIndex(x => x.step === st) : 0;
   }
   const steps = stepsOf(STK.lv); STK.pg = Math.max(0, Math.min(STK.pg, steps.length - 1));
-  const step = steps[STK.pg], rows = RG.filter(r => r.step === step);
+  const { label, rows } = steps[STK.pg];
   const lvRows = RG.filter(r => r.lv === STK.lv), lvDone = lvRows.filter(isDone).length, pgDone = rows.filter(isDone).length;
   $("#stkInfo").textContent = `${lvLabel(STK.lv)} · ${lvDone} / ${lvRows.length} 완성`;
   $("#stkBubble").innerHTML = lvDone ? `You got <b>${lvDone}</b> sticker${lvDone > 1 ? "s" : ""} in ${esc(lvLabel(STK.lv))}! ${lvDone < lvRows.length ? "Turn the page for more!" : "You finished this level! 🏆"}` : "Get a word right <b>2 times</b> to win a sticker! ⭐";
@@ -4276,15 +4281,14 @@ function renderBook(dir) {
   $$("#stkLv [data-soonb]").forEach(b => b.onclick = () => { sfx("denied"); b.classList.remove("nope"); void b.offsetWidth; b.classList.add("nope"); toast(`🔒 SW ${b.dataset.soonb}은 아직 준비 중이에요`); });
   const gi = RG_LV.indexOf(STK.lv), atStart = gi === 0 && STK.pg === 0, atEnd = gi === RG_LV.length - 1 && STK.pg === steps.length - 1;
   $("#stkPager").innerHTML = `<button class="pg-btn" id="pgPrev" aria-label="이전 페이지" ${atStart ? "disabled" : ""}>◀</button>
-    <div class="pg-mid"><b>${esc(step)}</b><span>${STK.pg + 1} / ${steps.length}쪽 · 스티커 ${pgDone}/${rows.length}</span></div>
+    <div class="pg-mid"><b>${esc(label)}</b><span>${STK.pg + 1} / ${steps.length}쪽 · 스티커 ${pgDone}/${rows.length}</span></div>
     <button class="pg-btn" id="pgNext" aria-label="다음 페이지" ${atEnd ? "disabled" : ""}>▶</button>`;
-  $("#stkDots").innerHTML = steps.map((x, k) => `<button class="pg-dot${k === STK.pg ? " on" : ""}${RG.filter(r => r.step === x).every(isDone) ? " full" : ""}" data-pg="${k}" aria-label="${esc(x)}"></button>`).join("");
+  $("#stkDots").innerHTML = steps.map((x, k) => `<button class="pg-dot${k === STK.pg ? " on" : ""}${x.rows.every(isDone) ? " full" : ""}" data-pg="${k}" aria-label="${esc(x.label)}"></button>`).join("");
   const g = $("#stkGrid");
   g.innerHTML = rows.map(r => {
     const p = S.words[norm(r.w)] || { box: 0 }; const em = graphemes(r.e || "📖")[0] || "📖";
     return `<button class="stk ${isM(p) ? "done" : p.right ? "" : "lock"}" data-say="${esc(norm(r.w))}" title="눌러서 듣기"><div class="e">${em}</div><div class="t${r.w.length >= 9 ? " l2" : r.w.length >= 7 ? " l1" : ""}">${esc(norm(r.w))}</div><div class="d">${[0, 1].map(i => `<i class="${i < (p.right || 0) ? "on" : ""}"></i>`).join("")}</div><span class="no">${r.n}</span>${isM(p) ? "" : priceTag(stkPrice(STK.lv))}</button>`;
-  }).join("");
-  g.classList.toggle("dense", rows.length > 24);   // e.g. SW5-10 has 43 words: smaller cells so the page keeps its size
+  }).join("") + '<div class="stk" aria-hidden="true" style="visibility:hidden"><div class="e">📖</div><div class="t">a</div><div class="d"><i></i></div></div>'.repeat(PG_N - rows.length);
   if (dir) { g.classList.remove("turn-l", "turn-r"); void g.offsetWidth; g.classList.add(dir > 0 ? "turn-l" : "turn-r"); }
   $$("#stkGrid [data-say]").forEach(b => b.onclick = () => {
     const w = b.dataset.say; speak(w, .8);
