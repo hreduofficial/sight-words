@@ -5320,39 +5320,9 @@ function noticeAuto(name) {
     LS.set(key, sig); noticeOpen();
   });
 }
-/* ---------- surface material made in code: procedural noise (height), normal map, roughness map, ambient occlusion.
-   Baked once into one seamless tile, lit from the upper left and laid over every screen. ---------- */
-{ const N = 256, c = document.createElement("canvas"); c.width = c.height = N;
-  const x = c.getContext("2d"), img = x.createImageData(N, N), d = img.data;
-  let seed = 20270101; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const layer = cells => {   // smooth value noise that wraps at the tile edge
-    const g = Array.from({ length: cells * cells }, rnd), at = (i, j) => g[(j % cells) * cells + (i % cells)], ease = t => t * t * (3 - 2 * t);
-    return (px, py) => { const u = px / N * cells, v = py / N * cells, i = u | 0, j = v | 0, a = ease(u - i), b = ease(v - j);
-      return (at(i, j) * (1 - a) + at(i + 1, j) * a) * (1 - b) + (at(i, j + 1) * (1 - a) + at(i + 1, j + 1) * a) * b; };
-  };
-  const big = layer(8), mid = layer(32), fine = layer(96), rough = layer(6), H = new Float32Array(N * N);
-  for (let py = 0; py < N; py++) for (let px = 0; px < N; px++) H[py * N + px] = big(px, py) * 4 + mid(px, py) * 2 + fine(px, py) * .8;   // height map
-  const wrap = i => (i + N) % N, h = (i, j) => H[wrap(j) * N + wrap(i)];
-  const blur = (src, dx, dy) => { const o = new Float32Array(N * N), R = 7;
-    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { let s = 0; for (let k = -R; k <= R; k++) s += src[wrap(j + k * dy) * N + wrap(i + k * dx)]; o[j * N + i] = s / (2 * R + 1); }
-    return o; };
-  const around = blur(blur(H, 1, 0), 0, 1);   // neighbourhood height, for ambient occlusion
-  const unit = v => { const l = Math.hypot(...v); return v.map(a => a / l); };
-  const L = unit([-.5, -.6, .62]), Hv = unit([L[0], L[1], L[2] + 1]);
-  for (let py = 0; py < N; py++) for (let px = 0; px < N; px++) {
-    const i = py * N + px, n = unit([h(px - 1, py) - h(px + 1, py), h(px, py - 1) - h(px, py + 1), 1]);   // normal map
-    const dot = v => n[0] * v[0] + n[1] * v[1] + n[2] * v[2];
-    const r = Math.min(1, Math.max(0, .25 + rough(px, py) * .6 + (fine(px, py) - .5) * .3));          // roughness map
-    const gloss = (1 - r) * (Math.pow(Math.max(0, dot(Hv)), 6 + (1 - r) * 60) - Math.pow(Hv[2], 6 + (1 - r) * 60));
-    const ao = Math.max(0, around[i] - H[i]);                                                          // hollows get less light
-    const s = (dot(L) - L[2]) * (.55 + r * .45) + Math.max(0, gloss) * .7 - ao * .22 + (rnd() - .5) * r * .1, k = i * 4;
-    d[k] = d[k + 1] = d[k + 2] = s > 0 ? 255 : 0; d[k + 3] = s > 0 ? Math.min(34, s * 62) : Math.min(13, -s * 23);
-  }
-  x.putImageData(img, 0, 0);
-  const o = document.createElement("div"); o.id = "grain"; o.setAttribute("aria-hidden", "true");
-  o.style.backgroundImage = `url(${c.toDataURL()}), linear-gradient(160deg,rgba(255,196,80,.08),rgba(255,196,80,0) 42%,rgba(0,80,120,0) 62%,rgba(0,80,120,.08))`;
-  o.style.backgroundSize = "256px 256px, 100% 100%"; document.body.appendChild(o);
-}
+/* ---------- color grade: warm highlights and cool shadows over every screen ---------- */
+{ const o = document.createElement("div"); o.id = "grain"; o.setAttribute("aria-hidden", "true");
+  o.style.backgroundImage = "linear-gradient(160deg,rgba(255,196,80,.08),rgba(255,196,80,0) 42%,rgba(0,80,120,0) 62%,rgba(0,80,120,.08))"; document.body.appendChild(o); }
 /* ---------- scene effects: generated sky, light rays, drifting dust ---------- */
 { const W = 480, H = 320, c = document.createElement("canvas"); c.width = W; c.height = H; const x = c.getContext("2d");
   const g = x.createLinearGradient(0, 0, 0, H);
