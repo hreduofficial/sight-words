@@ -5297,21 +5297,22 @@ function noticeAuto(name) {
     hide = () => btns.forEach(b => b.hidden = true);
   if (matchMedia("(display-mode: standalone)").matches || matchMedia("(display-mode: fullscreen)").matches && !document.fullscreenElement || navigator.standalone) hide();
   addEventListener("appinstalled", () => { window.__a2hs = null; hide(); toast("📲 모사팝이 바탕화면에 깔렸어요!"); });
-  const help = (title, steps, note) => {
+  const help = (title, steps, note, after, ok = "확인") => {
     const old = $("#appHelp"); if (old) old.remove();
     const d = document.createElement("div"); d.id = "appHelp"; d.setAttribute("role", "dialog"); d.setAttribute("aria-label", title);
-    d.innerHTML = `<div class="ah-box"><img src="icons/mosapop-192.png?v=5" alt="모사팝 아이콘"><h3>${title}</h3><ol>${steps.map(s => `<li>${s}</li>`).join("")}</ol><p>${note}</p><button type="button">확인</button></div>`;
-    d.onclick = e => { if (e.target === d || e.target.tagName === "BUTTON") d.remove(); };
+    d.innerHTML = `<div class="ah-box"><img src="icons/mosapop-192.png?v=5" alt="모사팝 아이콘"><h3>${title}</h3><ol>${steps.map(s => `<li>${s}</li>`).join("")}</ol><p>${note}</p><button type="button">${ok}</button></div>`;
+    d.onclick = e => { if (e.target === d || e.target.tagName === "BUTTON") { d.remove(); if (after) after(); } };
     document.body.appendChild(d);
   };
+  const lightGuide = () => help("☀️ 라이트 모드로 바꿔 주세요", ["휴대폰의 <b>설정</b> ⚙️ 을 열어요", "<b>디스플레이</b>를 눌러요", "<b>라이트</b>를 선택해요"], (matchMedia("(prefers-color-scheme: dark)").matches ? "<b>지금은 다크 모드예요.</b><br>" : "") + "갤럭시 기준이에요. 휴대폰 설정은 앱이 대신 바꿀 수 없어서 직접 눌러 주세요.", null, "확인했어요");
   const install = () => {
     const p = window.__a2hs;
-    if (p) { window.__a2hs = null; p.prompt(); p.userChoice.then(c => { if (c.outcome !== "accepted") window.__a2hs = p; }).catch(() => {}); return; }
+    if (p) { window.__a2hs = null; p.prompt(); p.userChoice.then(c => { if (c.outcome !== "accepted") window.__a2hs = p; else if (android) lightGuide(); }).catch(() => {}); return; }
     const url = location.href.split("#")[0];
     if (inApp && android) { location.href = "intent://" + url.replace(/^https?:\/\//, "") + "#Intent;scheme=https;package=com.android.chrome;end"; return; }
     if (inApp && /KAKAOTALK/i.test(ua)) { location.href = "kakaotalk://web/openExternal?url=" + encodeURIComponent(url); return; }
     if (ios) return help("아이폰에 모사팝 깔기", [inApp ? "이 주소를 <b>Safari</b>에서 열어요" : "화면의 <b>공유 버튼</b> <span aria-hidden=\"true\">⬆️</span> 을 눌러요 (안 보이면 ⋯ 버튼)", inApp ? "<b>공유 버튼</b> ⬆️ 을 눌러요" : "아래로 내려 <b>홈 화면에 추가</b>를 눌러요", inApp ? "<b>홈 화면에 추가</b> → <b>추가</b>를 눌러요" : "오른쪽 위 <b>추가</b>를 눌러요"], "아이폰은 버튼 한 번으로 설치할 수 없어서 이렇게 추가해요.");
-    help("모사팝 앱 깔기", [android ? "<b>크롬</b> 오른쪽 위 <b>⋮</b> 메뉴를 눌러요" : "브라우저 메뉴(<b>⋮</b>)를 눌러요", "<b>앱 설치</b> 또는 <b>홈 화면에 추가</b>를 눌러요", "<b>설치</b>를 누르면 바탕화면에 아이콘이 생겨요"], "이미 깔았다면 바탕화면의 모사팝 아이콘을 눌러 주세요.");
+    help("모사팝 앱 깔기", [android ? "<b>크롬</b> 오른쪽 위 <b>⋮</b> 메뉴를 눌러요" : "브라우저 메뉴(<b>⋮</b>)를 눌러요", "<b>앱 설치</b> 또는 <b>홈 화면에 추가</b>를 눌러요", "<b>설치</b>를 누르면 바탕화면에 아이콘이 생겨요"], "이미 깔았다면 바탕화면의 모사팝 아이콘을 눌러 주세요.", android ? lightGuide : null);
   };
   btns.forEach(b => b.onclick = () => { try { sfx("pop"); } catch (e) {} install(); });
 }
