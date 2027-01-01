@@ -4587,7 +4587,7 @@ function rescueHint() {
 function rescueUndo() {
   const c = G && G.cur; if (!c || c.done || !c.k) return;
   c.k--; const b = c.picked.pop(); b.disabled = false; b.classList.remove("used");
-  const s = $$("#tSlots span")[c.k]; s.textContent = ""; s.classList.remove("on"); sfx("pop");
+  const s = $$("#tSlots span")[c.k]; s.textContent = ""; s.classList.remove("on"); 
 }
 function rescueWin() {
   const c = G.cur; c.done = true; cancelAnimationFrame(G.raf);
@@ -5448,7 +5448,7 @@ function noticeAuto(name) {
     if (ios) return help("아이폰에 모사팝 깔기", [inApp ? "이 주소를 <b>Safari</b>에서 열어요" : "화면의 <b>공유 버튼</b> <span aria-hidden=\"true\">⬆️</span> 을 눌러요 (안 보이면 ⋯ 버튼)", inApp ? "<b>공유 버튼</b> ⬆️ 을 눌러요" : "아래로 내려 <b>홈 화면에 추가</b>를 눌러요", inApp ? "<b>홈 화면에 추가</b> → <b>추가</b>를 눌러요" : "오른쪽 위 <b>추가</b>를 눌러요"], "아이폰은 버튼 한 번으로 설치할 수 없어서 이렇게 추가해요.");
     help("모사팝 앱 깔기", [android ? "<b>크롬</b> 오른쪽 위 <b>⋮</b> 메뉴를 눌러요" : "브라우저 메뉴(<b>⋮</b>)를 눌러요", "<b>앱 설치</b> 또는 <b>홈 화면에 추가</b>를 눌러요", "<b>설치</b>를 누르면 바탕화면에 아이콘이 생겨요"], "이미 깔았다면 바탕화면의 모사팝 아이콘을 눌러 주세요.", android ? lightGuide : null);
   };
-  btns.forEach(b => b.onclick = () => { try { sfx("pop"); } catch (e) {} install(); });
+  btns.forEach(b => b.onclick = () => { install(); });
 }
 $("#ntBtn").onclick = () => { noticeOpen(); noticeFetch().then(l => noticeFill(l, false)); };
 noticeFetch();
