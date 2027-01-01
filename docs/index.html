@@ -2204,7 +2204,25 @@ const AUDIO = (function () {
     wcrack(t, n = 1) { for (let i = 0; i < Math.min(4 + n * 2, 18); i++) { const d = i ? Math.random() * (.07 + n * .012) : 0; noise(sfxBus, t + d, .012 + Math.random() * .022, .09 + Math.random() * .12, i % 3 ? "highpass" : "bandpass", 1800 + Math.random() * 4500, 1.4); } osc(sfxBus, "triangle", 210 + Math.random() * 90, t, .03, .09, { to: 90, r: .04 }); },
     wtok(t, n = 1) { for (let i = 0; i < Math.min(n, 5); i++) { const d = .05 + i * .05 + Math.random() * .04; osc(sfxBus, "sine", 900 + Math.random() * 800, t + d, .025, .07, { to: 380, glide: .025, r: .04 }); } },
     wsquish(t) { noise(sfxBus, t, .28, .12, "lowpass", 1400, 3, 260); osc(sfxBus, "sine", 150, t, .22, .2, { to: 330, glide: .2, vib: 14, r: .2 }); osc(sfxBus, "sine", 520, t + .12, .08, .06, { to: 230, glide: .07, r: .08 }); },
-    sticker(t) { osc(sfxBus, "sine", 1200, t, .05, .2, { to: 2400, r: .07 }); osc(sfxBus, "sine", 2400, t + .06, .2, .08, { r: .25 }); }
+    sticker(t) { osc(sfxBus, "sine", 1200, t, .05, .2, { to: 2400, r: .07 }); osc(sfxBus, "sine", 2400, t + .06, .2, .08, { r: .25 }); },
+    /* one sound per kind of button */
+    uiTap(t) { osc(sfxBus, "sine", 620, t, .06, .34, { to: 880, glide: .04, r: .07 }); },
+    uiMusicOn(t) { [523, 659, 784, 1047].forEach((f, i) => osc(sfxBus, "triangle", f, t + i * .07, .16, .42, { r: .2 })); noise(sfxBus, t + .2, .25, .05, "highpass", 8000); },
+    uiMusicOff(t) { [784, 587, 392].forEach((f, i) => osc(sfxBus, "triangle", f, t + i * .09, .18, .4, { r: .2, lp: 2600 })); },
+    uiVol(t) { osc(sfxBus, "sine", 660, t, .07, .4, { r: .08 }); osc(sfxBus, "sine", 990, t + .08, .12, .4, { r: .14 }); },
+    uiBell(t) { [1319, 1760].forEach((f, i) => { osc(sfxBus, "sine", f, t + i * .14, .4, .36, { r: .45 }); osc(sfxBus, "sine", f * 2.01, t + i * .14, .25, .08, { r: .25 }); }); },
+    uiDown(t) { osc(sfxBus, "sine", 420, t, .22, .38, { to: 900, glide: .2, r: .24 }); osc(sfxBus, "sine", 1568, t + .2, .25, .24, { r: .3 }); },
+    uiExpand(t) { noise(sfxBus, t, .3, .16, "bandpass", 500, 2, 3500); osc(sfxBus, "triangle", 330, t, .22, .3, { to: 660, glide: .2, r: .24 }); },
+    uiBack(t) { osc(sfxBus, "triangle", 700, t, .12, .38, { to: 350, glide: .1, r: .13 }); },
+    uiOk(t) { osc(sfxBus, "sine", 880, t, .08, .4, { r: .1 }); osc(sfxBus, "sine", 1319, t + .08, .18, .4, { r: .22 }); },
+    uiNext(t) { noise(sfxBus, t, .18, .1, "bandpass", 900, 2, 4000); osc(sfxBus, "triangle", 784, t + .04, .08, .36, { r: .1 }); osc(sfxBus, "triangle", 1175, t + .11, .14, .36, { r: .16 }); },
+    uiTab(t, k = 0) { const f = [523, 587, 659, 784, 880, 988][k % 6]; osc(sfxBus, "triangle", f, t, .09, .38, { r: .11 }); osc(sfxBus, "sine", f * 2, t + .05, .12, .18, { r: .14 }); },
+    uiStep(t, k = 0) { const f = 523 * Math.pow(SEMI, [0, 2, 4, 7, 9, 12, 14, 16][k % 8]); osc(sfxBus, "sine", f, t, .16, .42, { r: .2 }); osc(sfxBus, "sine", f * 3, t, .06, .08, { r: .07 }); },
+    uiPage(t) { noise(sfxBus, t, .22, .22, "bandpass", 2500, 1.2, 900); noise(sfxBus, t + .1, .08, .1, "highpass", 5000); },
+    uiVoice(t) { osc(sfxBus, "sine", 988, t, .06, .3, { r: .07 }); osc(sfxBus, "sine", 1319, t + .07, .09, .26, { r: .1 }); },
+    uiMic(t) { osc(sfxBus, "sine", 523, t, .08, .4, { r: .09 }); osc(sfxBus, "sine", 1047, t + .1, .16, .4, { r: .18 }); },
+    uiSkip(t) { noise(sfxBus, t, .35, .2, "bandpass", 400, 2, 5000); },
+    uiGame(t) { [659, 784, 1047, 1319].forEach((f, i) => osc(sfxBus, "square", f, t + i * .05, .08, .16, { r: .1, lp: 3500 })); }
   };
   function kickFx(t) { osc(sfxBus, "sine", 160, t, .25, .5, { to: 50, glide: .15, r: .25 }); }
   function sfx(name, arg) {
@@ -3093,9 +3111,29 @@ function applyAudio() { AUDIO.setSfx(S.settings.sound); AUDIO.setMusic(S.setting
 ["pointerdown", "keydown"].forEach(ev => addEventListener(ev, () => AUDIO.unlock(), { once: true, capture: true }));
 document.addEventListener("click", e => {
   const b = e.target.closest("button, label.btn, .tog input"); if (!b || b.classList.contains("ans") || b.disabled) return;
-  if (b.id === "startBtn" || b.id === "againBtn" || b.id === "reviewBtn" || b.id === "musicBtn") return;
-  sfx(b.classList.contains("tab") ? "tab" : b.matches("input, .seg button, .chips button, .stk") ? "toggle" : "pop");
+  const u = uiSound(b); if (u) sfx(u[0], u[1]);
 }, true);
+/* null = the button's own handler already makes a sound */
+function uiSound(b) {
+  const is = s => b.matches(s), ids = s => s.split(" ").includes(b.id), at = () => Array.prototype.indexOf.call(b.parentNode.children, b);
+  if (ids("startBtn againBtn reviewBtn musicBtn introGo plGo plFree gAgain tutOk hintBtn bHint pEagle pgPrev pgNext") || is(".pg-dot, .lvtab, .bal")) return null;
+  if (is(".tab")) return ["uiTab", at()];
+  if (is("[data-lv], [data-n], [data-m], .pick, .dchance")) return ["uiStep", at()];
+  if (is(".gcard")) return ["uiGame"];
+  if (ids("ntBtn")) return ["uiBell"];
+  if (ids("appBtn introApp")) return ["uiDown"];
+  if (ids("fsBtn")) return ["uiExpand"];
+  if (ids("volBtn")) return ["uiVol"];
+  if (ids("introSkip")) return ["uiSkip"];
+  if (ids("micBtn")) return ["uiMic"];
+  if (ids("sayBtn tHear bSay wxHear pPlay dSent dSlow") || is("[data-say]")) return ["uiVoice"];
+  if (ids("nextBtn micNext wxNext")) return ["uiNext"];
+  if (ids("quitBtn gBack gHome gList homeBtn byeBtn homeTopBtn switchBtn chBack lsX tUndo pvCancel") || is(".bv-x, .ntx, .bv-leave, [data-x], .x")) return ["uiBack"];
+  if (ids("idleOk") || is(".ntok, .tutok, .bv-get, [type=submit]")) return ["uiOk"];
+  if (is(".tile, .wchip, .mcard")) return ["uiTap"];
+  if (is("input, .seg button, .chips button, .stk")) return ["toggle"];
+  return ["uiTap"];
+}
 let VOICE = null, VOICES = [];
 function voiceScore(v) {
   const n = v.name, l = v.lang || "";
@@ -4255,14 +4293,14 @@ function renderBook(dir) {
     buyAsk({ kind: "sticker", e: em, title: w, price: stkPrice(STK.lv), buy: () => { const q = prog(w); q.right = Math.max(q.right || 0, STK_NEED); q.bought = 1; celebrate({ kind: "sticker", e: "⭐", tag: "NEW STICKER!", title: w, sub: "코인으로 샀어요!" }); } });
   });
   $("#pgPrev").onclick = () => turnPage(-1); $("#pgNext").onclick = () => turnPage(1);
-  $$("#stkDots [data-pg]").forEach(b => b.onclick = () => { const k = +b.dataset.pg; if (k !== STK.pg) { const d = k > STK.pg ? 1 : -1; STK.pg = k; sfx("pop"); renderBook(d); } });
-  $$("#stkLv [data-blv]").forEach(b => b.onclick = () => { if (b.dataset.blv === STK.lv) return; const d = RG_LV.indexOf(b.dataset.blv) > RG_LV.indexOf(STK.lv) ? 1 : -1; STK.lv = b.dataset.blv; STK.pg = 0; sfx("pop"); renderBook(d); });
+  $$("#stkDots [data-pg]").forEach(b => b.onclick = () => { const k = +b.dataset.pg; if (k !== STK.pg) { const d = k > STK.pg ? 1 : -1; STK.pg = k; sfx("uiPage"); renderBook(d); } });
+  $$("#stkLv [data-blv]").forEach(b => b.onclick = () => { if (b.dataset.blv === STK.lv) return; const d = RG_LV.indexOf(b.dataset.blv) > RG_LV.indexOf(STK.lv) ? 1 : -1; STK.lv = b.dataset.blv; STK.pg = 0; sfx("uiPage"); renderBook(d); });
 }
 function turnPage(d) {
   const steps = stepsOf(STK.lv), gi = RG_LV.indexOf(STK.lv);
   if (d > 0) { if (STK.pg < steps.length - 1) STK.pg++; else if (gi < RG_LV.length - 1) { STK.lv = RG_LV[gi + 1]; STK.pg = 0; } else return; }
   else { if (STK.pg > 0) STK.pg--; else if (gi > 0) { STK.lv = RG_LV[gi - 1]; STK.pg = stepsOf(STK.lv).length - 1; } else return; }
-  sfx("pop"); renderBook(d);
+  sfx("uiPage"); renderBook(d);
 }
 (() => {
   const g = $("#stkGrid"); let x0 = null, y0 = 0;
@@ -5268,10 +5306,10 @@ if (S.settings.vol === undefined) S.settings.vol = .25;
   pop.innerHTML = '🔈<input type="range" min="0" max="100" aria-label="음량"><span>🔊</span>';
   bar.appendChild(pop); const inp = pop.querySelector("input");
   $("#volBtn").onclick = e => { e.stopPropagation(); inp.value = Math.round((S.settings.vol === undefined ? .25 : S.settings.vol) * 100); pop.hidden = !pop.hidden; };
-  inp.oninput = () => { S.settings.vol = inp.value / 100; try { localStorage.setItem("msw.vol2", String(S.settings.vol)); } catch (e) {} $("#volBtn").textContent = S.settings.vol === 0 ? "🔇" : "🔊"; save(); AUDIO.unlock(); applyAudio(); };
+  inp.onchange = () => sfx("uiVol"); inp.oninput = () => { S.settings.vol = inp.value / 100; try { localStorage.setItem("msw.vol2", String(S.settings.vol)); } catch (e) {} $("#volBtn").textContent = S.settings.vol === 0 ? "🔇" : "🔊"; save(); AUDIO.unlock(); applyAudio(); };
   document.addEventListener("click", e => { if (!pop.contains(e.target)) pop.hidden = true; });
 })();
-$("#musicBtn").onclick = () => { S.settings.music = !S.settings.music; save(); AUDIO.unlock(); applyAudio(); sfx("toggle"); toast(S.settings.music ? "🎵 배경음악 켜짐" : "🔇 배경음악 꺼짐"); };
+$("#musicBtn").onclick = () => { S.settings.music = !S.settings.music; save(); AUDIO.unlock(); applyAudio(); sfx(S.settings.music ? "uiMusicOn" : "uiMusicOff"); toast(S.settings.music ? "🎵 배경음악 켜짐" : "🔇 배경음악 꺼짐"); };
 $("#optVol").oninput = e => { S.settings.vol = +e.target.value; save(); applyAudio(); };
 $("#optVol").value = S.settings.vol;
 applyAudio();
