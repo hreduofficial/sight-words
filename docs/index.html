@@ -1794,6 +1794,35 @@ body:has(#v-quiz:not([hidden])) .sheet{background:linear-gradient(180deg,#fff 0%
 #appHelp p{font-size:14px;color:#555;margin:0 0 14px}
 #appHelp button{border:0;border-radius:999px;background:#0e6d62;color:#fff;font-weight:800;font-size:16px;padding:11px 34px;cursor:pointer}
 </style>
+<style id="vnoise">
+#grain{position:fixed;inset:0;z-index:2147483000;pointer-events:none;background-repeat:repeat;contain:strict;box-shadow:inset 0 0 70px 6px rgba(0,25,20,.2)}
+.btn,.tile,.gcard,.bal,.tcard,.wchip{filter:drop-shadow(0 3px 3px rgba(0,30,25,.16))}
+@media print{#grain{display:none}}
+</style>
+<style id="vfx">
+/* HDRI-style sky behind everything */
+#sky{position:fixed;inset:0;z-index:-1;pointer-events:none;background:var(--sky) center/cover,var(--bg)}
+#intro{background:var(--sky,linear-gradient(#35bfae,#168a7c)) center/cover,#168a7c}
+/* soft shadows */
+.sheet{box-shadow:0 2px 6px rgba(0,30,25,.14),0 14px 30px rgba(0,30,25,.18),0 36px 80px rgba(0,30,25,.22)}
+.panel,.gcard,.wxcard,.wxtray,.tutbox,.ntbox,#appHelp .ah-box,.rk-card{box-shadow:0 1px 3px rgba(0,40,32,.08),0 8px 18px rgba(0,40,32,.09),0 20px 40px rgba(0,40,32,.08)}
+/* planar (floor) reflection */
+.haru-stand>img,.haru-stand>.haru-anim,.haru-stand>.flyanim{-webkit-box-reflect:below -8px linear-gradient(transparent 66%,rgba(255,255,255,.3))}
+#intro .in-num{-webkit-box-reflect:below -14px linear-gradient(transparent 68%,rgba(255,255,255,.22))}
+/* volumetric light from the upper left */
+#rays{position:fixed;left:-10vmax;top:-10vmax;width:150vmax;height:150vmax;z-index:2147482000;pointer-events:none;transform-origin:0 0;will-change:transform;
+  background:conic-gradient(from 90deg at 0 0,transparent 0deg,rgba(255,232,160,.13) 9deg,transparent 17deg,transparent 24deg,rgba(255,240,190,.09) 31deg,transparent 40deg,transparent 47deg,rgba(255,232,160,.12) 56deg,transparent 66deg,transparent 90deg);
+  -webkit-mask:radial-gradient(circle at 0 0,#000 0,rgba(0,0,0,.6) 40%,transparent 70%);mask:radial-gradient(circle at 0 0,#000 0,rgba(0,0,0,.6) 40%,transparent 70%);animation:raySway 11s ease-in-out infinite alternate}
+@keyframes raySway{from{transform:rotate(-3deg)}to{transform:rotate(4deg)}}
+#motes{position:fixed;left:0;top:0;width:100%;height:100%;z-index:2147482500;pointer-events:none}
+/* motion blur on things that move fast */
+[id^="v-"]:not([hidden])>.panel{animation:mbIn .28s ease-out}
+@keyframes mbIn{from{filter:blur(7px);transform:translateY(14px)}}
+.eagle{filter:drop-shadow(-16px 0 5px rgba(255,255,255,.55)) drop-shadow(-34px 0 9px rgba(255,255,255,.3))}
+#intro .in-herow .in-hero{filter:drop-shadow(-18px 4px 7px rgba(255,255,255,.4)) drop-shadow(0 14px 18px rgba(0,0,0,.35))}
+@media (prefers-reduced-motion:reduce){#rays{animation:none}#motes{display:none}[id^="v-"]:not([hidden])>.panel{animation:none}}
+@media print{#sky,#rays,#motes{display:none}}
+</style>
 <canvas id="fx"></canvas>
 <div id="intro" role="dialog" aria-label="MOSAPOP 1000"><i class="sp" style="left:12%;top:18%"></i><i class="sp" style="left:80%;top:12%;animation-delay:.7s"></i><i class="sp" style="left:70%;top:46%;animation-delay:1.4s;width:20px;height:20px"></i><i class="sp" style="left:22%;top:62%;animation-delay:2s"></i><i class="sp" style="left:88%;top:70%;animation-delay:.3s"></i>
 <div class="in-dark" id="introDark"></div><canvas id="introWords"></canvas>
@@ -5052,6 +5081,7 @@ function waxDraw(b) {
   });
   b.bits.forEach(p => {
     x.save(); x.globalAlpha = Math.max(0, p.a); x.translate(p.s.cx + p.x, p.s.cy + p.y); x.rotate(p.r); x.translate(-p.s.cx, -p.s.cy);
+    x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = Math.max(0, p.a) * .3; x.translate(p.s.cx + p.x - p.vx * 2.4, p.s.cy + p.y - p.vy * 2.4); x.rotate(p.r - p.vr * 2.4); x.translate(-p.s.cx, -p.s.cy); waxPath(x, p.s.poly); x.clip(); x.drawImage(b.skin, 0, 0); x.restore();
     waxPath(x, p.s.poly); x.save(); x.clip(); x.drawImage(b.skin, 0, 0); x.restore(); x.strokeStyle = "rgba(255,255,255,.8)"; x.lineWidth = 3; x.stroke(); x.restore();
   });
 }
@@ -5289,6 +5319,76 @@ function noticeAuto(name) {
     if (!$("#lesson").hidden || (Q && !Q.done) || (G && !G.done)) return;   // 공부 중에는 끼어들지 않고 다음 로그인에
     LS.set(key, sig); noticeOpen();
   });
+}
+/* ---------- surface material made in code: procedural noise (height), normal map, roughness map, ambient occlusion.
+   Baked once into one seamless tile, lit from the upper left and laid over every screen. ---------- */
+{ const N = 256, c = document.createElement("canvas"); c.width = c.height = N;
+  const x = c.getContext("2d"), img = x.createImageData(N, N), d = img.data;
+  let seed = 20270101; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const layer = cells => {   // smooth value noise that wraps at the tile edge
+    const g = Array.from({ length: cells * cells }, rnd), at = (i, j) => g[(j % cells) * cells + (i % cells)], ease = t => t * t * (3 - 2 * t);
+    return (px, py) => { const u = px / N * cells, v = py / N * cells, i = u | 0, j = v | 0, a = ease(u - i), b = ease(v - j);
+      return (at(i, j) * (1 - a) + at(i + 1, j) * a) * (1 - b) + (at(i, j + 1) * (1 - a) + at(i + 1, j + 1) * a) * b; };
+  };
+  const big = layer(8), mid = layer(32), fine = layer(96), rough = layer(6), H = new Float32Array(N * N);
+  for (let py = 0; py < N; py++) for (let px = 0; px < N; px++) H[py * N + px] = big(px, py) * 4 + mid(px, py) * 2 + fine(px, py) * .8;   // height map
+  const wrap = i => (i + N) % N, h = (i, j) => H[wrap(j) * N + wrap(i)];
+  const blur = (src, dx, dy) => { const o = new Float32Array(N * N), R = 7;
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { let s = 0; for (let k = -R; k <= R; k++) s += src[wrap(j + k * dy) * N + wrap(i + k * dx)]; o[j * N + i] = s / (2 * R + 1); }
+    return o; };
+  const around = blur(blur(H, 1, 0), 0, 1);   // neighbourhood height, for ambient occlusion
+  const unit = v => { const l = Math.hypot(...v); return v.map(a => a / l); };
+  const L = unit([-.5, -.6, .62]), Hv = unit([L[0], L[1], L[2] + 1]);
+  for (let py = 0; py < N; py++) for (let px = 0; px < N; px++) {
+    const i = py * N + px, n = unit([h(px - 1, py) - h(px + 1, py), h(px, py - 1) - h(px, py + 1), 1]);   // normal map
+    const dot = v => n[0] * v[0] + n[1] * v[1] + n[2] * v[2];
+    const r = Math.min(1, Math.max(0, .25 + rough(px, py) * .6 + (fine(px, py) - .5) * .3));          // roughness map
+    const gloss = (1 - r) * (Math.pow(Math.max(0, dot(Hv)), 6 + (1 - r) * 60) - Math.pow(Hv[2], 6 + (1 - r) * 60));
+    const ao = Math.max(0, around[i] - H[i]);                                                          // hollows get less light
+    const s = (dot(L) - L[2]) * (.55 + r * .45) + Math.max(0, gloss) * .7 - ao * .22 + (rnd() - .5) * r * .1, k = i * 4;
+    d[k] = d[k + 1] = d[k + 2] = s > 0 ? 255 : 0; d[k + 3] = s > 0 ? Math.min(34, s * 62) : Math.min(13, -s * 23);
+  }
+  x.putImageData(img, 0, 0);
+  const o = document.createElement("div"); o.id = "grain"; o.setAttribute("aria-hidden", "true");
+  o.style.backgroundImage = `url(${c.toDataURL()}), linear-gradient(160deg,rgba(255,196,80,.08),rgba(255,196,80,0) 42%,rgba(0,80,120,0) 62%,rgba(0,80,120,.08))`;
+  o.style.backgroundSize = "256px 256px, 100% 100%"; document.body.appendChild(o);
+}
+/* ---------- scene effects: generated sky, light rays, drifting dust ---------- */
+{ const W = 480, H = 320, c = document.createElement("canvas"); c.width = W; c.height = H; const x = c.getContext("2d");
+  const g = x.createLinearGradient(0, 0, 0, H);
+  [[0, "#0b6f86"], [.34, "#1f9d9c"], [.62, "#3dbcab"], [.74, "#bfe8cf"], [.79, "#2a9d8b"], [1, "#0e6d62"]].forEach(s => g.addColorStop(s[0], s[1]));
+  x.fillStyle = g; x.fillRect(0, 0, W, H);
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 26; i++) {   // clouds: clusters of soft puffs
+    const cx = rnd() * W, cy = H * (.1 + rnd() * .55), s = 14 + rnd() * 34;
+    for (let k = 0; k < 7; k++) { const px = cx + (rnd() - .5) * s * 3.4, py = cy + (rnd() - .5) * s * .8, r = s * (.5 + rnd() * .7), q = x.createRadialGradient(px, py, 0, px, py, r);
+      q.addColorStop(0, "rgba(255,255,255,.11)"); q.addColorStop(1, "rgba(255,255,255,0)"); x.fillStyle = q; x.fillRect(px - r, py - r, r * 2, r * 2); }
+  }
+  x.globalCompositeOperation = "lighter";   // very bright sun with a wide bloom
+  [[190, "rgba(255,214,120,.38)"], [70, "rgba(255,236,170,.6)"], [20, "rgba(255,255,245,1)"]].forEach(([r, col]) => { const q = x.createRadialGradient(54, 34, 0, 54, 34, r); q.addColorStop(0, col); q.addColorStop(1, "rgba(0,0,0,0)"); x.fillStyle = q; x.fillRect(0, 0, W, H); });
+  document.documentElement.style.setProperty("--sky", `url(${c.toDataURL("image/jpeg", .9)})`);
+  const add = (tag, id) => { const e = document.createElement(tag); e.id = id; e.setAttribute("aria-hidden", "true"); document.body.appendChild(e); return e; };
+  add("div", "sky"); add("div", "rays");
+  const cv = add("canvas", "motes"), m = cv.getContext("2d");
+  const few = innerWidth < 600 || (navigator.deviceMemory || 8) <= 2, COL = ["255,255,255", "255,205,74", "255,150,200"];
+  const dots = COL.map(col => { const s = document.createElement("canvas"); s.width = s.height = 24; const y = s.getContext("2d"), q = y.createRadialGradient(12, 12, 0, 12, 12, 12);
+    q.addColorStop(0, `rgba(${col},1)`); q.addColorStop(.35, `rgba(${col},.7)`); q.addColorStop(1, `rgba(${col},0)`); y.fillStyle = q; y.fillRect(0, 0, 24, 24); return s; });
+  const ps = Array.from({ length: few ? 16 : 38 }, () => ({ x: Math.random(), y: Math.random(), r: 3 + Math.random() * 7, vx: 6 + Math.random() * 16, vy: -5 - Math.random() * 20, c: Math.random() * 3 | 0, ph: Math.random() * 6.28 }));
+  const size = () => { cv.width = innerWidth; cv.height = innerHeight; }; size(); addEventListener("resize", size);
+  let last = 0;
+  const tick = t => {
+    requestAnimationFrame(tick);
+    if (t - last < 33 || document.hidden) return;
+    const dt = Math.min(.1, (t - last) / 1000); last = t; m.clearRect(0, 0, cv.width, cv.height);
+    ps.forEach(p => {
+      p.x = (p.x + (p.vx + Math.sin(t / 900 + p.ph) * 8) * dt / cv.width + 1) % 1;
+      p.y = (p.y + p.vy * dt / cv.height + 1) % 1;
+      m.save(); m.translate(p.x * cv.width, p.y * cv.height); m.rotate(Math.atan2(p.vy, p.vx)); m.globalAlpha = .28 + .22 * Math.sin(t / 700 + p.ph);
+      const len = p.r * (1 + Math.hypot(p.vx, p.vy) / 18);   // streaked along its motion
+      m.drawImage(dots[p.c], -len, -p.r / 1.6, len * 2, p.r * 1.25); m.restore();
+    });
+  };
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) requestAnimationFrame(tick);
 }
 /* ---------- add MOSAPOP to the home screen (no app store) ---------- */
 { const ua = navigator.userAgent, ios = /iPad|iPhone|iPod/.test(ua) || (/Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1),
