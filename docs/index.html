@@ -3,7 +3,7 @@
 <style>body{margin:0}[hidden]{display:none!important}</style>
 <title>Sight Words For Everyone</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="icon" href="icons/mosapop.ico?v=7" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=7"><link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png?v=7"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=7"><link rel="manifest" href="manifest.webmanifest?v=7">
+<link rel="icon" href="icons/mosapop.ico?v=8" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=8"><link rel="icon" type="image/png" sizes="16x16" href="icons/favicon-16.png?v=8"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=8"><link rel="manifest" href="manifest.webmanifest?v=8">
 <script>window.__a2hs=null;addEventListener("beforeinstallprompt",function(e){e.preventDefault();window.__a2hs=e});if("serviceWorker"in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(function(){});</script><meta name="theme-color" content="#0e6d62">
 <meta name="color-scheme" content="only light"><meta name="application-name" content="모사팝"><meta name="apple-mobile-web-app-title" content="모사팝"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -5372,7 +5372,7 @@ function noticeAuto(name) {
   const help = (title, steps, note, after, ok = "확인") => {
     const old = $("#appHelp"); if (old) old.remove();
     const d = document.createElement("div"); d.id = "appHelp"; d.setAttribute("role", "dialog"); d.setAttribute("aria-label", title);
-    d.innerHTML = `<div class="ah-box"><img src="icons/mosapop-192.png?v=7" alt="모사팝 아이콘"><h3>${title}</h3><ol>${steps.map(s => `<li>${s}</li>`).join("")}</ol><p>${note}</p><button type="button">${ok}</button></div>`;
+    d.innerHTML = `<div class="ah-box"><img src="icons/mosapop-192.png?v=8" alt="모사팝 아이콘"><h3>${title}</h3><ol>${steps.map(s => `<li>${s}</li>`).join("")}</ol><p>${note}</p><button type="button">${ok}</button></div>`;
     d.onclick = e => { if (e.target === d || e.target.tagName === "BUTTON") { d.remove(); if (after) after(); } };
     document.body.appendChild(d);
   };
