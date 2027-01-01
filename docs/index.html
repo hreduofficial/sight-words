@@ -1839,6 +1839,28 @@ body:not(.in-login):not(.planv) #motes,body:has(#lesson:not([hidden])) #motes{di
 @media (prefers-reduced-motion:reduce){#rays{animation:none}#motes{display:none}[id^="v-"]:not([hidden])>.panel{animation:none}}
 @media print{#sky,#rays,#motes{display:none}}
 </style>
+<style id="vfitm">
+/* phones: the sentence screen (with REPEAT) fits on one screen; the picture takes whatever height is left */
+@media (max-width:640px) and (orientation:portrait){
+#lesson:has(.ls-sen){padding-top:8px!important;padding-bottom:8px!important}
+#lesson:has(.ls-sen) .ls-top{margin-bottom:4px}
+#lesson:has(.ls-sen) .ls-prog{gap:4px;margin-bottom:4px}
+#lesson:has(.ls-sen) .lp-b{padding:1px 6px 2px;box-shadow:0 2px 0 rgba(14,109,98,.45)}
+#lesson:has(.ls-sen) .lp-b b{font-size:14px} #lesson:has(.ls-sen) .lp-b.wd b{font-size:15px}
+#lesson:has(.ls-sen) .ls-card{padding:8px;box-shadow:0 4px 0 #d3dde8}
+#lesson:has(.ls-sen) .ls-pic,#lesson:has(.ls-sen) .ls-pic .scene{max-height:clamp(70px,calc(100dvh - 430px),34dvh)!important}
+#lesson:has(.ls-sen) .ls-ko#lsK{font-size:16px;min-height:0;margin-top:2px}
+#lesson:has(.ls-sen) .ls-sen{font-size:min(28px,7.8vw,4.6dvh)!important;margin-top:3px!important;padding:1px 10px 3px!important}
+#lesson:has(.ls-sen) .ls-ko#lsT{font-size:18px;min-height:0;margin-top:2px}
+#lesson:has(.ls-sen) .ls-msg{font-size:13px;min-height:0;margin-top:3px}
+#lesson:has(.ls-sen) .ls-msg.listen{font-size:18px}
+#lesson:has(.ls-sen) .ls-btns{margin-top:4px;display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+#lesson:has(.ls-sen) .ls-btns .btn{margin:0;font-size:18px;padding:9px 18px}
+#lesson:has(.ls-sen) .ls-btns:has(.rp-hand){padding-top:28px}
+#lesson:has(.ls-sen) .rp-hand{font-size:22px;top:-26px}
+body:has(#lesson:not([hidden])) #fsBtn{display:none}
+}
+</style>
 <canvas id="fx"></canvas>
 <div id="intro" role="dialog" aria-label="MOSAPOP 1000"><i class="sp" style="left:12%;top:18%"></i><i class="sp" style="left:80%;top:12%;animation-delay:.7s"></i><i class="sp" style="left:70%;top:46%;animation-delay:1.4s;width:20px;height:20px"></i><i class="sp" style="left:22%;top:62%;animation-delay:2s"></i><i class="sp" style="left:88%;top:70%;animation-delay:.3s"></i>
 <div class="in-dark" id="introDark"></div><canvas id="introWords"></canvas>
@@ -5321,6 +5343,9 @@ function renderBrand() {
     b.innerHTML = '<span class="is-ic">▶</span><b>화면을 톡! 눌러 시작</b><small>🔊 소리를 켜 주세요</small>';
     b.onclick = () => { b.remove(); ac.resume().then(begin).catch(() => {}); run(); };
     iv.appendChild(b);
+    /* an installed app (Chrome) may allow sound a moment later: then start by itself, no tap needed */
+    ac.addEventListener("statechange", () => { if (gated && !done && ac.state === "running") { b.remove(); run(); } });
+    ac.resume().catch(() => {});
   };
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) finish(); else setTimeout(startGate, 350);
   $("#introSkip").onclick = finish;
@@ -5476,7 +5501,9 @@ function noticeAuto(name) {
     d.onclick = e => { if (e.target === d || e.target.tagName === "BUTTON") { d.remove(); if (after) after(); } };
     document.body.appendChild(d);
   };
-  const lightGuide = () => help("🌙 화면이 어둡게 나오나요?", ["<b>설정</b> ⚙️ 을 열어요", "<b>디스플레이</b>를 눌러요", "<b>다크 모드</b>를 해제하고 <b>라이트 모드</b>로 바꿔요"], "삼성 갤럭시 디바이스 기준이에요. 휴대폰 설정은 앱이 대신 바꿀 수 없어서 직접 눌러 주세요.", null, "확인했어요");
+  const lightGuide = () => help("🌙 화면이 어둡게 나오나요?", ["<b>설정</b> ⚙️ 을 열어요", "<b>디스플레이</b>를 눌러요", "<b>다크 모드</b>를 해제하고 <b>라이트 모드</b>로 바꿔요"], "삼성 갤럭시 디바이스 기준이에요. 휴대폰 설정은 앱이 대신 바꿀 수 없어서 직접 눌러 주세요.", lightAsk, "확인했어요");
+  /* second popup, shown after the first one is closed */
+  const lightAsk = () => help("☀️ 라이트 모드로 바꿔주세요! 🙏", ["📱 휴대폰 <b>설정</b> ⚙️ 을 열어요", "🖥️ <b>디스플레이</b> 항목을 열어요", "🌞 <b>라이트 모드</b> 적용 ✅"], "⚠️ 다크모드 🌙 사용 시, 앱 사용에 일부 제한이 있을 수 있습니다.", null, "👍 확인");
   /* Android: dark mode greys out the screen. Pop the guide up once on the intro when dark mode is on, and keep a link for phones that don't report it */
   if (android) {
     const iv = $("#intro"), go = $("#introGo");
