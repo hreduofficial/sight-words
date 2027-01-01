@@ -1568,6 +1568,9 @@ body.planv #homeTopBtn{display:none!important}
 #intro .in-hero .wink::after{content:"";position:absolute;left:12%;top:38%;width:76%;height:34%;border-bottom:3px solid #3a2418;border-radius:0 0 60% 60%}
 #intro .in-hero.winking .wink{display:block}
 #intro .in-logo{position:absolute;left:50%;top:50%;width:min(70vw,520px);transform:translate(-50%,-50%);opacity:0;pointer-events:none;filter:drop-shadow(0 0 18px rgba(255,255,255,.6))}
+#intro .in-halo{position:absolute;left:50%;top:50%;width:min(96vw,820px);aspect-ratio:2.4;translate:-50% -50%;opacity:0;pointer-events:none;background:radial-gradient(closest-side,rgba(255,214,110,.9),rgba(255,240,200,.45) 45%,rgba(255,255,255,0))}
+#intro .in-hint{position:absolute;left:50%;top:calc(50% + 90px);translate:-50% 0;white-space:nowrap;background:rgba(6,61,55,.75);border-radius:999px;padding:8px 18px;font-size:clamp(13px,3.8vw,18px);z-index:5;pointer-events:none}
+#intro .in-hint[hidden]{display:none}
 #intro .in-skip{position:absolute;right:16px;bottom:16px;background:rgba(255,255,255,.18);color:#fff;border:1px solid rgba(255,255,255,.5);border-radius:999px;padding:8px 16px;font-size:15px;cursor:pointer;z-index:2}
 #intro.final .in-skip{display:none}
 html body #gStage.g-bridge .bchips{gap:16px;margin-bottom:18px}
@@ -5131,9 +5134,13 @@ function renderBrand() {
   const P = Array.from({ length: 70 }, () => mk(true));
   const ease = t => t * t * (3 - 2 * t), clamp = x => Math.max(0, Math.min(1, x));
   const finish = () => {
-    if (done) return; done = true; cancelAnimationFrame(raf); removeEventListener("resize", size); removeEventListener("resize", sizeD); dc.style.display = flash.style.display = "none";
+    if (done) return; done = true; cancelAnimationFrame(raf); if (ad.src && !ad.over) fadeTo(.5, 600); stopAd(); removeEventListener("resize", size); removeEventListener("resize", sizeD); dc.style.display = flash.style.display = "none";
     dark.style.display = cv.style.display = hw.style.display = logo.style.display = "none"; iv.classList.add("final"); halve();
   };
+  /* company sonic logo: plays over the logo like a short ad; the intro song dips, the logo glows, and the screen changes when it ends */
+  const ad = { buf: null, src: null, at: 0, over: false, failed: false };
+  const halo = document.createElement("div"); halo.className = "in-halo"; iv.insertBefore(halo, logo);
+  const hint = document.createElement("div"); hint.className = "in-hint"; hint.textContent = "🔊 화면을 톡 누르면 로고송이 나와요"; hint.hidden = true; iv.appendChild(hint);
   const T = { hero: 1700, heroEnd: 3200, wink: 999999, winkEnd: 5700, fly: 5200, flyEnd: 6000, logo: 6300, logoEnd: 7800, final: 7800 };
   const flash = document.createElement("div"); flash.style.cssText = "position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:4"; iv.appendChild(flash);
   const dc = document.createElement("canvas"); dc.style.cssText = "position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3"; iv.appendChild(dc); const dx = dc.getContext("2d"); const DU = []; const sizeD = () => { dc.width = W * dpr; dc.height = H * dpr; }; sizeD(); addEventListener("resize", sizeD);
@@ -5160,6 +5167,13 @@ function renderBrand() {
     } catch (e) { introSong = null; ac = null; applyAudio(); }
   }
   const halve = () => { if (halved) return; halved = true; fadeTo(.5, 1000); };
+  if (ac) fetch("audio/hredu_sonic.m4a").then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => new Promise((ok, no) => ac.decodeAudioData(b, ok, no))).then(b => { ad.buf = b; }).catch(() => { ad.failed = true; });
+  const playAd = t => {
+    const g = ac.createGain(); g.gain.value = Math.min(1, songVol(1) * 1.6); g.connect(ac.destination);
+    const s = ac.createBufferSource(); s.buffer = ad.buf; s.connect(g); s.onended = () => { ad.over = true; }; s.start(); ad.src = s; ad.at = t;
+    halved = true; fadeTo(.06, 500);   // the other music dips under the logo song
+  };
+  const stopAd = () => { if (ad.src) { try { ad.src.onended = null; ad.src.stop(); } catch (e) {} ad.src = null; } halo.remove(); hint.remove(); };
   const frame = now => {
     if (done) return;
     const t = now - t0, dt = Math.min(.05, (now - last) / 1000); last = now;
@@ -5213,20 +5227,29 @@ function renderBrand() {
       else { const rr = p.r * (1 + p.k * 2.6); const g = dx.createRadialGradient(p.x, p.y, 0, p.x, p.y, rr); g.addColorStop(0, `rgba(214,196,168,${al * .6})`); g.addColorStop(1, "rgba(214,196,168,0)"); dx.save(); dx.translate(p.x, p.y); dx.scale(1.5, .6); dx.translate(-p.x, -p.y); dx.fillStyle = g; dx.beginPath(); dx.arc(p.x, p.y, rr, 0, 6.2832); dx.fill(); dx.restore(); }
     }
     hw.style.opacity = String(ho); hw.style.transform = `translate(${hx}px,${hy}px) scale(${hs})`;
-    // HR Edu n Tech logo flash
+    // HR Edu n Tech logo flash, then the logo song
     if (t >= T.logo) {
-      halve();
-      const q = t - T.logo, fade = clamp((t - (T.logoEnd - 500)) / 500);
-      const o = q < 120 ? q / 120 : 1;
+      const q = t - T.logo, canAd = ac && !ad.failed && introSong === song;
+      if (canAd && !ad.at && ad.buf && ac.state === "running" && q < 4000) playAd(t);
+      const playing = ad.at > 0, waiting = canAd && !playing && q < 4000;
+      hint.hidden = !(waiting && ac.state !== "running");
+      let end;
+      if (playing) end = ad.over ? t : ad.at + ad.buf.duration * 1000;
+      else end = waiting ? Infinity : T.logoEnd;
+      if (!playing && !waiting) halve();
+      const fade = clamp((t - (end - 450)) / 450), o = q < 120 ? q / 120 : 1;
+      const beat = playing ? .5 + .5 * Math.sin((t - ad.at) / 1000 * Math.PI * 2.4) : 0, flashB = q < 700 ? 3 * (1 - q / 700) : 0;
       logo.style.opacity = String(o * (1 - fade));
-      logo.style.filter = `drop-shadow(0 0 18px rgba(255,255,255,.6)) brightness(${q < 700 ? 1 + 3 * (1 - q / 700) : 1})`;
+      logo.style.filter = `drop-shadow(0 0 ${10 + 16 * beat}px rgba(255,255,255,.95)) drop-shadow(0 0 ${playing ? 24 + 36 * beat : 18}px rgba(255,205,74,${playing ? .95 : 0})) brightness(${1 + flashB + .18 * beat})`;
+      logo.style.transform = `translate(-50%,-50%) scale(${1 + .045 * beat})`;
+      halo.style.opacity = String(playing ? (.55 + .45 * beat) * (1 - fade) : 0);
+      if (t >= end) { if (playing) { fadeTo(.5, 1200); } return finish(); }
     }
-    if (t >= T.final) return finish();
     raf = requestAnimationFrame(frame);
   };
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) finish(); else raf = requestAnimationFrame(frame);
   $("#introSkip").onclick = finish;
-  $("#introGo").onclick = () => { try { sfx("start"); } catch (e) {} if (introSong === song) { fadeTo(0, 400); const a0 = ac, s0 = src; setTimeout(() => { try { s0 && s0.stop(); a0.close(); } catch (e) {} }, 450); introSong = null; applyAudio(); } iv.classList.add("out"); setTimeout(() => iv.remove(), 500); };
+  $("#introGo").onclick = () => { stopAd(); try { sfx("start"); } catch (e) {} if (introSong === song) { fadeTo(0, 400); const a0 = ac, s0 = src; setTimeout(() => { try { s0 && s0.stop(); a0.close(); } catch (e) {} }, 450); introSong = null; applyAudio(); } iv.classList.add("out"); setTimeout(() => iv.remove(), 500); };
 }
 renderBrand();
 if (ACAD.on) apiGet({ action: "brand" }).then(r => {
