@@ -3457,7 +3457,7 @@ function heroRoll() {
   if (!ACAD.on || !ACAD.user || !ACAD.user.tok) return;
   const u = ACAD.user;
   const start = hall => {
-    const boards = [["wa", "🗓️ 주간 출석", "일"], ["ws", "📚 주간 학습량", "문장"], ["ma", "📅 월간 출석", "일"], ["ms", "📖 월간 학습량", "문장"], ["up", "🚀 주간 레벨 상승", "단계"]]
+    const boards = [["wa", "🗓️ 주간 출석", "일"], ["ws", "📚 주간 학습량", "문장"], ["ma", "📅 월간 출석", "일"], ["ms", "📖 월간 학습량", "문장"], ["up", "🚀 주간 레벨 상승", "단계"], ["bd", "🏅 뱃지", "개"], ["st", "⭐ 스티커", "개"]]
       .filter(b => hall[b[0]] && hall[b[0]].length);
     if (!boards.length || !el.isConnected) return;
     let welcome = null, i = 0;
