@@ -3244,7 +3244,7 @@ function speakSeq(parts, opt = {}) {
       if (typeof part === "number") { setTimeout(nextPart, part); return; }
       const u = new SpeechSynthesisUtterance(part);
       u.lang = VOICE ? VOICE.lang : "en-US"; if (VOICE) u.voice = VOICE;
-      u.rate = opt.rate || .92; u.pitch = opt.pitch || 1.04; u.volume = Math.min(1, ((S.settings && S.settings.vol !== undefined) ? S.settings.vol : .25) / .7);
+      u.rate = opt.rate || .92; u.pitch = opt.pitch || 1.04; u.volume = Math.min(1, ((S.settings && S.settings.vol !== undefined) ? S.settings.vol : .25) / .7 * (opt.boost || 1));
       u.onstart = () => AUDIO.duck(true);
       u.onend = nextPart; u.onerror = () => AUDIO.duck(false);
       speechSynthesis.speak(u);
@@ -3651,7 +3651,7 @@ function praise() {
   const old = document.getElementById("lsPr"); if (old) old.remove();
   const d = document.createElement("div"); d.id = "lsPr"; d.textContent = w; if (n >= PRAISE.length) d.className = "ls-combo"; $("#lesson").appendChild(d); setTimeout(() => d.remove(), 1200);
   sfx("fanfare"); confetti(110);
-  speakSeq([w.replace("!", "").replace("\n", " ").toLowerCase() + "!"], { rate: 1.12, pitch: 1.6 });
+  speakSeq([w.replace("!", "").replace("\n", " ").toLowerCase() + "!"], { rate: 1.12, pitch: 1.6, boost: 2 });
 }
 /* a sight word is read the way it sounds inside a sentence (weak forms), not as its letter name / isolated clip */
 const WEAK = { a: "uh" };
