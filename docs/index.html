@@ -1725,6 +1725,12 @@ body.focus .qwrap.reading .stage{max-width:min(680px,calc((100vh - 470px) * 16 /
 </style>
 <style id="vrank">
 #resultBox{position:relative}
+#heroBubble.hall .hl-in{animation:rkin .4s;min-width:min(250px,100%)}
+@media (max-width:640px){#heroBubble.hall{padding-top:16px}}
+#heroBubble .hl-t{display:block;color:#ff0a8a;font-size:1.08em;margin-bottom:2px}
+#heroBubble .hl-row{display:flex;gap:8px;align-items:center;justify-content:space-between;font-size:.92em;line-height:1.45;white-space:nowrap;padding:0 6px;border-radius:8px}
+#heroBubble .hl-row i{font-style:normal}#heroBubble .hl-row span{flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis}
+#heroBubble .hl-row b{color:#0e6d62}#heroBubble .hl-row.me{background:#ffcd4a}
 .rk-card,.rk-chip{visibility:hidden}.rk-card.on,.rk-chip.on{visibility:visible;animation:rkin .4s}
 .rk-card{position:absolute;top:56px;width:clamp(240px,21vw,340px);box-sizing:border-box;background:#fff;border:3px solid #0e6d62;border-radius:22px;padding:12px 12px 10px;color:#222;text-align:center}
 .rk-l{left:11%}.rk-r{right:11%;border-color:#ff0a8a}
@@ -3357,6 +3363,7 @@ function renderHome() {
   $("#demoCard").innerHTML = `<div class="card"><div class="scene">${sceneHTML(ex)}</div><div class="sentence" style="font-size:26.5px">${sentenceHTML(ex).replace('id="blank"', "")}</div></div>`;
   $("#startBtn").disabled = !cnt;
   typeIn($("#heroBubble"), `<b class="welcome">Welcome</b> 🎉<br>Hi${S.name ? ", <b>" + esc(S.name) + "</b>" : ""}! <span class="nw">Welcome to Sight Words</span> 👋<br>Today, let's do <b class="nw lvtxt"${lvTxt()}>[ ${esc(S.set.key || S.set.name)} · ${cnt} ${S.set.key ? "sentences" : "words"} ]</b>!`);
+  heroRoll();
   const sel = $("#rgSel");
   if (planLocked()) {
     const cs = curStep(), lvc = RG_LV.filter(levelCleared);
@@ -3441,6 +3448,36 @@ function rankLoad(game, el, draw) {   // waits until this round's result has bee
     apiPost({ tok: u.tok, rank: { cls: u.cls, name: u.name, game: game || "" } }).then(res => { if (res && res.ok && res.ranks && el.isConnected) draw(res.ranks); }).catch(() => {});
   };
   go();
+}
+/* home speech bubble: after the welcome, roll the week / month TOP 3 boards (needs the new Code.gs; without it only the welcome stays) */
+let hallT = 0, hallC = null;
+function heroRoll() {
+  clearTimeout(hallT);
+  const el = $("#heroBubble"); el.classList.remove("hall"); el.style.minHeight = "";
+  if (!ACAD.on || !ACAD.user || !ACAD.user.tok) return;
+  const u = ACAD.user;
+  const start = hall => {
+    const boards = [["wa", "🗓️ 주간 출석", "일"], ["ws", "📚 주간 학습량", "문장"], ["ma", "📅 월간 출석", "일"], ["ms", "📖 월간 학습량", "문장"], ["up", "🚀 주간 레벨 상승", "단계"]]
+      .filter(b => hall[b[0]] && hall[b[0]].length);
+    if (!boards.length || !el.isConnected) return;
+    let welcome = null, i = 0;
+    const step = () => {
+      if (ACAD.user !== u || !el.isConnected) return;
+      if (!el.offsetParent) { hallT = setTimeout(step, 2000); return; }   // another screen is showing
+      if (welcome === null) { welcome = el.innerHTML; el.style.minHeight = Math.max(el.offsetHeight, 132) + "px"; }
+      i = (i + 1) % (boards.length + 1);
+      if (!i) { el.classList.remove("hall"); el.innerHTML = welcome; }
+      else {
+        const [k, title, unit] = boards[i - 1];
+        el.classList.add("hall");
+        el.innerHTML = `<div class="hl-in"><b class="hl-t">${title} TOP 3</b>` + hall[k].map((o, n) => `<div class="hl-row${o.me ? " me" : ""}"><i>${["🥇", "🥈", "🥉"][Math.min(o.r, 3) - 1] || "🏅"} ${o.r}위</i><span>${esc(o.n)}${o.me ? " (나)" : ""}</span><b>${o.v}${unit}</b></div>`).join("") + "</div>";
+      }
+      hallT = setTimeout(step, i ? 3500 : 6000);
+    };
+    hallT = setTimeout(step, 5000);
+  };
+  if (hallC && hallC.tok === u.tok && Date.now() - hallC.at < 60000) return start(hallC.hall);
+  apiPost({ tok: u.tok, rank: { cls: u.cls, name: u.name, hall: 1 } }).then(res => { if (res && res.ok && res.ranks && res.ranks.hall && ACAD.user === u) { hallC = { tok: u.tok, at: Date.now(), hall: res.ranks.hall }; clearTimeout(hallT); start(res.ranks.hall); } }).catch(() => {});
 }
 const rankRow = (o, unit) => `<div class="rk-row${o.me ? " me" : ""}"><i>${o.r}위</i><span>${esc(o.n)}${o.me ? " <small>나</small>" : ""}</span><b>${o.v}${unit}</b></div>`;
 function rankCard(el, title, d, unit) {
