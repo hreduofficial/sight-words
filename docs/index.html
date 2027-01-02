@@ -5501,31 +5501,29 @@ function noticeAuto(name) {
     d.onclick = e => { if (e.target === d || e.target.tagName === "BUTTON") { d.remove(); if (after) after(); } };
     document.body.appendChild(d);
   };
-  const lightGuide = () => help("🌙 화면이 어둡게 나오나요?", ["<b>설정</b> ⚙️ 을 열어요", "<b>디스플레이</b>를 눌러요", "<b>다크 모드</b>를 해제하고 <b>라이트 모드</b>로 바꿔요"], "삼성 갤럭시 디바이스 기준이에요. 휴대폰 설정은 앱이 대신 바꿀 수 없어서 직접 눌러 주세요.", lightAsk, "확인했어요");
-  /* second popup, shown after the first one is closed */
   const lightAsk = () => help("☀️ 라이트 모드로 바꿔주세요! 🙏", ["📱 휴대폰 <b>설정</b> ⚙️ 을 열어요", "🖥️ <b>디스플레이</b> 항목을 열어요", "🌞 <b>라이트 모드</b> 적용 ✅"], "⚠️ 다크모드 🌙 사용 시, 앱 사용에 일부 제한이 있을 수 있습니다.", null, "👍 확인");
   /* Android: dark mode greys out the screen. Pop the guide up once on the intro when dark mode is on, and keep a link for phones that don't report it */
   if (android) {
     const iv = $("#intro"), go = $("#introGo");
     if (iv && go) {
-      const link = document.createElement("button"); link.type = "button"; link.id = "darkHint"; link.textContent = "🌙 화면이 어둡게 나오나요?"; link.onclick = lightGuide;
+      const link = document.createElement("button"); link.type = "button"; link.id = "darkHint"; link.textContent = "🌙 화면이 어둡게 나오나요?"; link.onclick = lightAsk;
       iv.appendChild(link);
       if (matchMedia("(prefers-color-scheme: dark)").matches) {
         let asked = false;
-        const ask = () => { if (asked || !iv.classList.contains("final")) return; asked = true; setTimeout(() => { if (!$("#appHelp")) lightGuide(); }, 4000); };
+        const ask = () => { if (asked || !iv.classList.contains("final")) return; asked = true; setTimeout(() => { if (!$("#appHelp")) lightAsk(); }, 4000); };
         new MutationObserver(ask).observe(iv, { attributes: true, attributeFilter: ["class"] }); ask();
       }
     }
   }
   const install = () => {
     const p = window.__a2hs;
-    if (p) { window.__a2hs = null; p.prompt(); p.userChoice.then(c => { if (c.outcome !== "accepted") window.__a2hs = p; else if (android) lightGuide(); }).catch(() => {}); return; }
+    if (p) { window.__a2hs = null; p.prompt(); p.userChoice.then(c => { if (c.outcome !== "accepted") window.__a2hs = p; else if (android) lightAsk(); }).catch(() => {}); return; }
     const url = location.href.split("#")[0];
     if (inApp && android) { location.href = "intent://" + url.replace(/^https?:\/\//, "") + "#Intent;scheme=https;package=com.android.chrome;end"; return; }
     if (inApp && /KAKAOTALK/i.test(ua)) { location.href = "kakaotalk://web/openExternal?url=" + encodeURIComponent(url); return; }
     if (ios) return help("아이폰에 모사팝 깔기", [inApp ? "이 주소를 <b>Safari</b>에서 열어요" : "화면의 <b>공유 버튼</b> <span aria-hidden=\"true\">⬆️</span> 을 눌러요 (안 보이면 ⋯ 버튼)", inApp ? "<b>공유 버튼</b> ⬆️ 을 눌러요" : "아래로 내려 <b>홈 화면에 추가</b>를 눌러요", inApp ? "<b>홈 화면에 추가</b> → <b>추가</b>를 눌러요" : "오른쪽 위 <b>추가</b>를 눌러요"], "아이폰은 버튼 한 번으로 설치할 수 없어서 이렇게 추가해요.");
     if (pc) return help("📱 모바일에 모사팝 설치 방법", ["휴대폰 <b>크롬</b>에서 이 주소를 열어요<br><b>" + (location.host + location.pathname).replace(/\/(index\.html)?$/, "") + "</b>", "오른쪽 위 <b>⋮</b> 메뉴를 눌러요", "<b>홈 화면에 추가</b>(또는 <b>앱 설치</b>) → <b>설치</b> ✅"], "🍎 아이폰은 Safari에서 <b>공유</b> ⬆️ → <b>홈 화면에 추가</b>를 눌러요.");
-    help("모사팝 앱 깔기", [android ? "<b>크롬</b> 오른쪽 위 <b>⋮</b> 메뉴를 눌러요" : "브라우저 메뉴(<b>⋮</b>)를 눌러요", "<b>앱 설치</b> 또는 <b>홈 화면에 추가</b>를 눌러요", "<b>설치</b>를 누르면 바탕화면에 아이콘이 생겨요"], "이미 깔았다면 바탕화면의 모사팝 아이콘을 눌러 주세요.", android ? lightGuide : null);
+    help("모사팝 앱 깔기", [android ? "<b>크롬</b> 오른쪽 위 <b>⋮</b> 메뉴를 눌러요" : "브라우저 메뉴(<b>⋮</b>)를 눌러요", "<b>앱 설치</b> 또는 <b>홈 화면에 추가</b>를 눌러요", "<b>설치</b>를 누르면 바탕화면에 아이콘이 생겨요"], "이미 깔았다면 바탕화면의 모사팝 아이콘을 눌러 주세요.", android ? lightAsk : null);
   };
   btns.forEach(b => b.onclick = () => { install(); });
 }
